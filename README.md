@@ -13,7 +13,7 @@ Needs Node.js 18+, PostgreSQL, and Redis.
 
 ```bash
 git clone https://github.com/SynapStore/medledger.git
-cd Synapstore
+cd medledger
 ```
 
 **Backend**
