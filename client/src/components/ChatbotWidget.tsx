@@ -20,12 +20,18 @@ import { AIVoiceInput } from "./ui/ai-voice-input";
 import { TextShimmer } from "./ui/text-shimmer";
 
 export const ChatbotWidget = () => {
-    const { isAuthenticated, user } = useAuthContext();
-    const { token } = useRecoilValue(authState);
+    const { isAuthenticated } = useAuthContext();
     const location = useLocation();
 
-    // Hide on Store Create page
-    if (location.pathname === "/store/create") return null;
+    // Hide on Store Create page and when logged out. The guards live in this
+    // wrapper so the hooks in ChatbotWidgetInner always run in the same order.
+    if (location.pathname === "/store/create" || !isAuthenticated) return null;
+    return <ChatbotWidgetInner />;
+};
+
+const ChatbotWidgetInner = () => {
+    const { isAuthenticated, user } = useAuthContext();
+    const { token } = useRecoilValue(authState);
 
     // Filter for permitted roles
     const userRole = user?.globalRole || "";
@@ -436,7 +442,6 @@ export const ChatbotWidget = () => {
     // Voice Mode UI Component
 
 
-    if (!isAuthenticated) return null;
 
     return (
         <>

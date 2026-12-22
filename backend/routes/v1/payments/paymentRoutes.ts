@@ -41,29 +41,40 @@ router.post('/callback/success', async (req: Request, res: Response) => {
         const frontendSuccessUrl = `${frontendBase}/payment/success`;
         const frontendFailureUrl = `${frontendBase}/payment/failure`;
 
-        let redirectUrl = `${frontendFailureUrl}?txnid=${txnid}&error=verification_failed`;
+        let redirectUrl = `${frontendFailureUrl}?txnid=${encodeURIComponent(txnid)}&error=verification_failed`;
 
         if (verification.isValid && (verification.status === 'success' || responseData.status === 'success')) {
             try {
                 if (verification.orderId) {
-                    // Update the Sale record in the database
-                    await prisma.sale.update({
+                    // The initiate endpoint accepts a client-supplied amount, so make sure the
+                    // amount actually paid covers the sale total before marking it PAID.
+                    const sale = await prisma.sale.findUnique({
                         where: { id: verification.orderId },
-                        data: { paymentStatus: 'PAID' }
+                        select: { totalValue: true }
                     });
-                    console.log(`Sale ${verification.orderId} marked as PAID. Verification valid.`);
-                    redirectUrl = `${frontendSuccessUrl}?txnid=${txnid}`;
+                    const paid = parseFloat(String(verification.amount ?? ""));
+                    if (!sale || !Number.isFinite(paid) || paid + 0.005 < Number(sale.totalValue ?? 0)) {
+                        console.error(`Amount mismatch for Sale ${verification.orderId}: paid ${verification.amount}`);
+                        redirectUrl = `${frontendFailureUrl}?txnid=${encodeURIComponent(txnid)}&error=amount_mismatch`;
+                    } else {
+                        await prisma.sale.update({
+                            where: { id: verification.orderId },
+                            data: { paymentStatus: 'PAID' }
+                        });
+                        console.log(`Sale ${verification.orderId} marked as PAID. Verification valid.`);
+                        redirectUrl = `${frontendSuccessUrl}?txnid=${encodeURIComponent(txnid)}`;
+                    }
                 } else {
                     console.error("Order ID missing in PayU response");
-                    redirectUrl = `${frontendFailureUrl}?txnid=${txnid}&error=missing_order_id`;
+                    redirectUrl = `${frontendFailureUrl}?txnid=${encodeURIComponent(txnid)}&error=missing_order_id`;
                 }
             } catch (dbError) {
                 console.error(`Failed to update DB for Sale ${verification.orderId}:`, dbError);
-                redirectUrl = `${frontendFailureUrl}?txnid=${txnid}&error=db_update_failed`;
+                redirectUrl = `${frontendFailureUrl}?txnid=${encodeURIComponent(txnid)}&error=db_update_failed`;
             }
         } else {
             console.warn(`PayU Hash Verification failed for TXN: ${txnid}. Expected SUCCESS but got ${verification.status || responseData.status}`);
-            redirectUrl = `${frontendFailureUrl}?txnid=${txnid}&error=hash_mismatch`;
+            redirectUrl = `${frontendFailureUrl}?txnid=${encodeURIComponent(txnid)}&error=hash_mismatch`;
         }
 
         console.log(`Redirecting user to: ${redirectUrl}`);
@@ -82,11 +93,13 @@ router.post('/callback/failure', async (req: Request, res: Response) => {
         console.log(`PayU Failure Callback received for TXN: ${responseData.txnid}`);
 
         try {
-            // udf1 contains our internal saleId
-            const saleId = responseData.udf1;
+            // udf1 contains our internal saleId. Only trust it if the PayU hash is valid,
+            // and never overwrite a sale that is already paid.
+            const verification = payuService.verifyPaymentResponse(responseData);
+            const saleId = verification.isValid ? responseData.udf1 : null;
             if (saleId) {
-                await prisma.sale.update({
-                    where: { id: saleId },
+                await prisma.sale.updateMany({
+                    where: { id: saleId, paymentStatus: 'PENDING' },
                     data: { paymentStatus: 'FAILED' }
                 });
                 console.log(`Sale ${saleId} marked as FAILED in database.`);
@@ -99,7 +112,7 @@ router.post('/callback/failure', async (req: Request, res: Response) => {
         const frontendFailureUrl = `${frontendBase}/payment/failure`;
         const errorMsg = responseData.error_Message || responseData.field9 || "Payment Failed";
         
-        const finalRedirect = `${frontendFailureUrl}?txnid=${responseData.txnid || 'unknown'}&error=${encodeURIComponent(errorMsg)}`;
+        const finalRedirect = `${frontendFailureUrl}?txnid=${encodeURIComponent(responseData.txnid || 'unknown')}&error=${encodeURIComponent(errorMsg)}`;
         
         console.log(`Redirecting user to failure page: ${finalRedirect}`);
         return res.redirect(finalRedirect);

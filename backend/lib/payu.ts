@@ -116,7 +116,13 @@ class PayUService {
             ].join('|');
 
             const calculatedHash = this.generateHash(hashString);
-            const isValid = (calculatedHash === receivedHash);
+            // Without a configured key/salt the hash is computable by anyone, so never trust it.
+            const configured = Boolean(this.salt && this.merchantKey);
+            const isValid =
+                configured &&
+                typeof receivedHash === "string" &&
+                receivedHash.length === calculatedHash.length &&
+                crypto.timingSafeEqual(Buffer.from(calculatedHash), Buffer.from(receivedHash));
 
             console.log(`Hash Verification: ${isValid ? 'Valid' : 'Invalid'}`);
 

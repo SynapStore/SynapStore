@@ -17,7 +17,8 @@ cronRouter.get("/stock-alerts", async (req: Request, res: Response) => {
     // Vercel sends a header 'Authorization: Bearer <CRON_SECRET>' if configured.
     // Or check for signature. For now, we will allow it but recommend setting CRON_SECRET.
     const authHeader = req.headers.authorization;
-    if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    // Fail closed: if CRON_SECRET is not configured, nobody can trigger this route.
+    if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
        return res.status(401).json({ error: "Unauthorized" });
     }
 
