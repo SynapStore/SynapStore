@@ -12,7 +12,7 @@ Pharmacy inventory and supplier platform for store owners and suppliers.
 Needs Node.js 18+, PostgreSQL, and Redis.
 
 ```bash
-git clone https://github.com/SynapStore/Synapstore.git
+git clone https://github.com/SynapStore/medledger.git
 cd Synapstore
 ```
 

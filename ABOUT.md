@@ -6,7 +6,7 @@ Live: [synapstore.me](https://www.synapstore.me)
 
 | Repo | What's in it |
 |---|---|
-| [synapstore](https://github.com/SynapStore/synapstore) | React client and Express API: role-based access (admin, store owner, supplier, staff), OTP and Google sign-in, bulk stock uploads on a BullMQ queue, real-time notifications over Socket.IO, PDF receipts |
+| [medledger](https://github.com/SynapStore/medledger) | React client and Express API: role-based access (admin, store owner, supplier, staff), OTP and Google sign-in, bulk stock uploads on a BullMQ queue, real-time notifications over Socket.IO, PDF receipts |
 
 **Stack:** TypeScript, React + Vite, Tailwind, Express, Prisma, PostgreSQL, Redis + BullMQ, Socket.IO, Docker.
 
