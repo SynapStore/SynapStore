@@ -6,6 +6,27 @@ import { sendSuccess, sendInternalError } from "../../../lib/api";
 
 const router = Router();
 
+/** Escape user-supplied text before interpolating it into HTML emails. */
+const esc = (v: unknown) =>
+  String(v)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+/**
+ * These endpoints are public and can send mail from the app's SMTP account.
+ * When EMAIL_API_KEY is set, callers must send it in the x-api-key header.
+ */
+router.use((req, res, next) => {
+  const key = process.env.EMAIL_API_KEY;
+  if (key && req.headers["x-api-key"] !== key) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  return next();
+});
+
 /**
  * Zod schema for the Store Owner Dispatch Notification.
  * Validates the payload required to send an email to a store owner.
@@ -68,8 +89,8 @@ router.post("/storeowner-dispatch", async (req, res) => {
       .map(
         ([item, qty]) => `
         <tr>
-            <td style="padding:8px;border:1px solid #ddd;">${item}</td>
-            <td style="padding:8px;border:1px solid #ddd;text-align:center;">${qty}</td>
+            <td style="padding:8px;border:1px solid #ddd;">${esc(item)}</td>
+            <td style="padding:8px;border:1px solid #ddd;text-align:center;">${esc(qty)}</td>
         </tr>
         `
       )
@@ -93,15 +114,15 @@ router.post("/storeowner-dispatch", async (req, res) => {
             Stock Dispatch Notification
           </h2>
 
-          <p>Dear <strong>${store_name}</strong>,</p>
+          <p>Dear <strong>${esc(store_name)}</strong>,</p>
 
           <p>
-            <strong>${supplier_name}</strong> has successfully dispatched
+            <strong>${esc(supplier_name)}</strong> has successfully dispatched
             stock to your store.
           </p>
 
-          <p><strong>Invoice ID:</strong> ${invoice_id}</p>
-          <p><strong>Expected Delivery:</strong> ${expected_delivery}</p>
+          <p><strong>Invoice ID:</strong> ${esc(invoice_id)}</p>
+          <p><strong>Expected Delivery:</strong> ${esc(expected_delivery)}</p>
 
           <table width="100%" cellspacing="0" cellpadding="0"
                  style="border-collapse:collapse;margin-top:16px;">
@@ -211,7 +232,7 @@ router.post("/supplier-delivery-failed", async (req, res) => {
             Email Delivery Failed
           </h2>
 
-          <p>Dear <strong>${supplier_name}</strong>,</p>
+          <p>Dear <strong>${esc(supplier_name)}</strong>,</p>
 
           <p>
             We attempted to notify the following store regarding a stock dispatch,
@@ -222,24 +243,24 @@ router.post("/supplier-delivery-failed", async (req, res) => {
                  style="border-collapse:collapse;margin-top:16px;">
             <tr>
               <td style="border:1px solid #ddd;"><strong>Store Name</strong></td>
-              <td style="border:1px solid #ddd;">${store_name}</td>
+              <td style="border:1px solid #ddd;">${esc(store_name)}</td>
             </tr>
             <tr>
               <td style="border:1px solid #ddd;"><strong>Store Email</strong></td>
-              <td style="border:1px solid #ddd;">${store_email}</td>
+              <td style="border:1px solid #ddd;">${esc(store_email)}</td>
             </tr>
             <tr>
               <td style="border:1px solid #ddd;"><strong>Invoice ID</strong></td>
-              <td style="border:1px solid #ddd;">${invoice_id}</td>
+              <td style="border:1px solid #ddd;">${esc(invoice_id)}</td>
             </tr>
             <tr>
               <td style="border:1px solid #ddd;"><strong>Attempted At</strong></td>
-              <td style="border:1px solid #ddd;">${timestamp}</td>
+              <td style="border:1px solid #ddd;">${esc(timestamp)}</td>
             </tr>
             <tr>
               <td style="border:1px solid #ddd;"><strong>Failure Reason</strong></td>
               <td style="border:1px solid #ddd;color:#d9534f;">
-                ${failure_reason}
+                ${esc(failure_reason)}
               </td>
             </tr>
           </table>

@@ -1742,8 +1742,12 @@ dashboardRouter.post(
       for (const item of items) {
         if (item.inventoryBatchId && item.quantity > 0) {
           try {
-             await prisma.inventoryBatch.update({
-               where: { id: item.inventoryBatchId },
+             await prisma.inventoryBatch.updateMany({
+               where: {
+                 id: item.inventoryBatchId,
+                 storeId: store.id,
+                 qtyAvailable: { gte: item.quantity }
+               },
                data: { qtyAvailable: { decrement: item.quantity } }
              });
           } catch (e) {
@@ -2029,11 +2033,11 @@ dashboardRouter.post(
 
           // 2. Planning Phase: Check stock and calculate costs
           for (const [medicineId, qty] of aggregates.entries()) {
-             const medicine = await tx.medicine.findUnique({
-               where: { id: medicineId },
+             const medicine = await tx.medicine.findFirst({
+               where: { id: medicineId, storeId: req.store.id },
                include: {
                  inventory: {
-                   where: { qtyAvailable: { gt: 0 } },
+                   where: { storeId: req.store.id, qtyAvailable: { gt: 0 } },
                    orderBy: { expiryDate: 'asc' }
                  }
                }
@@ -2139,10 +2143,18 @@ dashboardRouter.post(
 
              for (const deduction of plan.batchDeductions) {
                // Update Batch
-               await tx.inventoryBatch.update({
-                 where: { id: deduction.batchId },
+               // Guarded decrement: fails if a concurrent sale already took the stock
+               const updated = await tx.inventoryBatch.updateMany({
+                 where: {
+                   id: deduction.batchId,
+                   storeId: req.store.id,
+                   qtyAvailable: { gte: deduction.amount }
+                 },
                  data: { qtyAvailable: { decrement: deduction.amount } }
                });
+               if (updated.count !== 1) {
+                 throw new Error("Insufficient stock: inventory changed during checkout, please retry");
+               }
 
                // Log Movement (Linked!)
                await tx.stockMovement.create({
