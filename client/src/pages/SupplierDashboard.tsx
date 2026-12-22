@@ -37,10 +37,10 @@ const RequestBadge = ({ status }: { status: string }) => {
 
 const SupplierDashboard: React.FC = () => {
     const auth = useRecoilValue(authState);
-    const setAuth = useSetRecoilState(authState);
     const navigate = useNavigate();
 
-    // Fix for crash: Redirect immediately if no user and stop rendering the rest
+    // Redirect if not logged in. The guard lives in this wrapper so the hooks
+    // in SupplierDashboardInner always run in the same order.
     useEffect(() => {
         if (!auth.token || !auth.user) {
             navigate("/login");
@@ -48,8 +48,15 @@ const SupplierDashboard: React.FC = () => {
     }, [auth.token, auth.user, navigate]);
 
     if (!auth.token || !auth.user) {
-        return null; // Or a loading spinner
+        return null;
     }
+    return <SupplierDashboardInner />;
+};
+
+const SupplierDashboardInner: React.FC = () => {
+    const auth = useRecoilValue(authState);
+    const setAuth = useSetRecoilState(authState);
+    const navigate = useNavigate();
 
     const [activeTab, setActiveTab] = useState<"dashboard" | "marketplace" | "requests" | "orders" | "history" | "my-stores" | "profile" | "upload">("dashboard");
     const [loading, setLoading] = useState(false);
