@@ -9,14 +9,36 @@ const router = Router();
 // 1. Initiate Payment Endpoint
 router.post('/initiate', authenticate, async (req: any, res: Response) => {
     try {
-        const { amount, email, name, phone, orderId } = req.body;
+        const { email, name, phone, orderId } = req.body;
         
-        if (!amount || !email || !name || !phone || !orderId) {
+        if (!email || !name || !phone || !orderId) {
             return sendError(res, "Missing required fields", 400);
         }
 
+        // Charge the amount stored on the sale, never one sent by the client,
+        // and only for a sale in a store the caller belongs to.
+        const sale = await prisma.sale.findUnique({
+            where: { id: String(orderId) },
+            select: { storeId: true, totalValue: true, paymentStatus: true },
+        });
+        if (!sale) {
+            return sendError(res, "Sale not found", 404);
+        }
+        if (req.user?.globalRole !== "SUPERADMIN") {
+            const link = await prisma.userStoreRole.findFirst({
+                where: { userId: req.user?.id, storeId: sale.storeId },
+                select: { id: true },
+            });
+            if (!link) {
+                return sendError(res, "Forbidden", 403);
+            }
+        }
+        if (sale.paymentStatus === "PAID") {
+            return sendError(res, "Sale is already paid", 400);
+        }
+
         const paymentData = payuService.createPaymentRequest({
-            amount, email, name, phone, orderId
+            amount: Number(sale.totalValue ?? 0), email, name, phone, orderId: String(orderId)
         });
         
         return sendSuccess(res, "Payment initiated", paymentData);
