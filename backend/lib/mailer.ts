@@ -20,9 +20,18 @@ export const transporter = nodemailer.createTransport({
   port,
   secure: false, // true for 465, false for other ports
   auth: { user, pass },
+  connectionTimeout: 5000,
+  greetingTimeout: 5000,
+  socketTimeout: 10000,
 });
 
-// Generic email sender
+// A connection failure must not become an uncaught EventEmitter error.
+transporter.on("error", (err) => {
+  console.error("[mailer] transporter error:", err);
+});
+
+// Generic email sender. Failures are logged and rethrown so callers can decide
+// whether to surface them; fire-and-forget callers must attach .catch().
 export async function sendMail(options: {
   to: string;
   subject: string;
@@ -32,14 +41,27 @@ export async function sendMail(options: {
 }) {
   const { to, subject, text, html, attachments } = options;
 
-  return transporter.sendMail({
-    from,
-    to,
-    subject,
-    text,
-    html,
-    attachments,
-  });
+  try {
+    // Tests stub mail so SMTP is never contacted.
+    if (process.env.MAIL_STUB === "1") {
+      return {
+        accepted: [to],
+        rejected: [],
+        messageId: "stub",
+        envelope: { from, to },
+      };
+    }
+
+    return await transporter.sendMail({
+      from,
+      to,
+      subject,
+      text,
+      html,
+      attachments,
+    });
+  } catch (err) {
+    console.error("[mailer] failed to send email:", err);
+    throw err;
+  }
 }
-
-

@@ -25,7 +25,7 @@ Many pharmacies track stock on paper or in spreadsheets. Medicines expire unnoti
 
 ## Run locally
 
-Needs Node.js 18+, PostgreSQL, and Redis.
+Needs Node.js 20.19+ (or 22.12+ / 24+), PostgreSQL, and Redis. Prisma 7 does not install on Node 18.
 
 ```bash
 git clone https://github.com/SynapStore/medledger.git
@@ -52,7 +52,7 @@ npm run dev            # http://localhost:5173
 
 ## Tests
 
-No automated test suite is checked in. The backend has a manual WAF script: `npm run test:waf` in `backend/`.
+Backend regression tests live in `backend/tests` and run with `npm test` against a local PostgreSQL database. The backend also has a manual WAF script: `npm run test:waf`.
 
 ## License
 

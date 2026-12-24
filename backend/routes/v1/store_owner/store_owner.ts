@@ -17,6 +17,7 @@ import PDFDocument from "pdfkit";
 import { generateReceiptPDF } from "../../../utils/receipt_generator";
 import { decryptCell, dekFromEnv } from "../../../middleware/prisma_crypto_middleware";
 import payuService from "../../../lib/payu";
+import { parsePositiveInteger } from "../../../lib/quantity";
 
 type RoleEnum = Role;
 
@@ -1556,7 +1557,7 @@ dashboardRouter.post(
                 details,
                 process.env.FRONTEND_URL || "http://localhost:5173"
               ),
-            });
+            }).catch(e => console.error("Email failed", e));
         }
       }
 
@@ -1691,70 +1692,99 @@ dashboardRouter.post(
       const supplier = await prisma.supplier.findUnique({ where: { id: supplierId } });
       if (!supplier) return sendError(res, "Supplier not found", 404);
 
-      // Fetch medicine names for the email/message details
-      const medIds = items.map(i => i.medicineId);
-      const meds = await prisma.medicine.findMany({
-        where: { id: { in: medIds } },
-        select: { id: true, brandName: true, strength: true }
-      });
-      const medMap = new Map(meds.map(m => [m.id, m]));
-
-      // Construct readable message and enhanced items for payload
       const dek = dekFromEnv();
-      let details = "Items to Return:\n";
-      const enhancedItems = items.map(item => {
-        const m = medMap.get(item.medicineId);
-        let brandName = m?.brandName || "Unknown Item";
-        if (m) {
-          try {
-            const decrypted = decryptCell(m.brandName, dek);
-            if (decrypted) brandName = decrypted;
-          } catch (e) { }
+
+      const request = await prisma.$transaction(async (tx) => {
+        const medIds = items.map(i => i.medicineId);
+        const meds = await tx.medicine.findMany({
+          where: { id: { in: medIds }, storeId: store.id },
+          select: { id: true, brandName: true, strength: true }
+        });
+        if (meds.length !== new Set(medIds).size) {
+          throw Object.assign(new Error("One or more medicines do not belong to this store"), { status: 400 });
         }
-        const name = m ? `${brandName} ${m.strength || ''}` : "Unknown Item";
-        details += `- ${name}: ${item.quantity} units\n`;
-        return {
-          ...item,
-          medicineName: name
-        };
-      });
+        const medMap = new Map(meds.map(m => [m.id, m]));
 
-      if (note) details += `\nReason/Note: ${note}`;
+        let details = "Items to Return:\n";
+        const enhancedItems = [];
 
-      const payloadData = {
-        items: enhancedItems,
-        note: note || "",
-        type: "RETURN"
-      };
-
-      const request = await prisma.supplierRequest.create({
-        data: {
-          storeId: store.id,
-          supplierId,
-          message: JSON.stringify(payloadData),
-          payload: payloadData,
-          status: "PENDING",
-          createdById: user.id
-        }
-      });
-
-      // Handle Inventory Deduction for Returns IMMEDIATELY
-      for (const item of items) {
-        if (item.inventoryBatchId && item.quantity > 0) {
-          try {
-             await prisma.inventoryBatch.updateMany({
-               where: {
-                 id: item.inventoryBatchId,
-                 storeId: store.id,
-                 qtyAvailable: { gte: item.quantity }
-               },
-               data: { qtyAvailable: { decrement: item.quantity } }
-             });
-          } catch (e) {
-             console.error(`Failed to deduct inventory for refund item ${item.medicineId}`, e);
+        for (const item of items) {
+          if (!item.inventoryBatchId) {
+            throw Object.assign(new Error("Each return item must include a valid inventory batch"), { status: 400 });
           }
+
+          const batch = await tx.inventoryBatch.findFirst({
+            where: { id: item.inventoryBatchId, storeId: store.id },
+          });
+          if (!batch) {
+            throw Object.assign(new Error("Unknown or wrong-store inventory batch"), { status: 400 });
+          }
+          if (batch.medicineId !== item.medicineId) {
+            throw Object.assign(new Error("Inventory batch does not match the requested medicine"), { status: 400 });
+          }
+          if (batch.qtyAvailable < item.quantity) {
+            throw Object.assign(new Error("Insufficient quantity in the selected batch"), { status: 400 });
+          }
+
+          const updated = await tx.inventoryBatch.updateMany({
+            where: {
+              id: item.inventoryBatchId,
+              storeId: store.id,
+              medicineId: item.medicineId,
+              qtyAvailable: { gte: item.quantity }
+            },
+            data: { qtyAvailable: { decrement: item.quantity } }
+          });
+          if (updated.count !== 1) {
+            throw Object.assign(new Error("Insufficient quantity in the selected batch"), { status: 400 });
+          }
+
+          const m = medMap.get(item.medicineId);
+          let brandName = m?.brandName || "Unknown Item";
+          if (m) {
+            try {
+              const decrypted = decryptCell(m.brandName, dek);
+              if (decrypted) brandName = decrypted;
+            } catch (e) { }
+          }
+          const name = m ? `${brandName} ${m.strength || ''}` : "Unknown Item";
+          details += `- ${name}: ${item.quantity} units\n`;
+          enhancedItems.push({
+            ...item,
+            medicineName: name
+          });
         }
-      }
+
+        if (note) details += `\nReason/Note: ${note}`;
+
+        const payloadData = {
+          items: enhancedItems,
+          note: note || "",
+          type: "RETURN"
+        };
+
+        const created = await tx.supplierRequest.create({
+          data: {
+            storeId: store.id,
+            supplierId,
+            message: JSON.stringify(payloadData),
+            payload: payloadData,
+            status: "PENDING",
+            createdById: user.id
+          }
+        });
+
+        await tx.activityLog.create({
+          data: {
+            storeId: store.id,
+            userId: user.id,
+            action: "return_created",
+            payload: { requestId: created.id, supplierId, itemCount: items.length }
+          }
+        });
+
+        return { request: created, details };
+      }, { timeout: 45000 });
 
       // Notify Supplier
       if (supplier.userId) {
@@ -1766,25 +1796,19 @@ dashboardRouter.post(
               html: getReturnRequestEmailTemplate(
                 supUser.email,
                 store.name,
-                request.id,
-                details,
+                request.request.id,
+                request.details,
                 process.env.FRONTEND_URL || "http://localhost:5173"
               ),
-            });
+            }).catch(e => console.error("Email failed", e));
         }
       }
 
-      await prisma.activityLog.create({
-        data: {
-          storeId: store.id,
-          userId: user.id,
-          action: "return_created",
-          payload: { requestId: request.id, supplierId, itemCount: items.length }
-        }
-      });
-
-      return sendSuccess(res, "Return request sent and inventory updated", { request });
-    } catch (err) {
+      return sendSuccess(res, "Return request sent and inventory updated", { request: request.request });
+    } catch (err: any) {
+      if (err?.status && err?.message) {
+        return sendError(res, err.message, err.status);
+      }
       next(err);
     }
   }
@@ -1999,6 +2023,7 @@ dashboardRouter.post(
   authenticate,
   storeContext,
   requireStore,
+  requireRole(["STORE_OWNER", "MANAGER", "STAFF"]),
   // @ts-ignore
   async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
@@ -2013,9 +2038,13 @@ dashboardRouter.post(
       // 1. Aggregate items by medicineId (handle duplicates in request)
       const aggregates = new Map<string, number>();
       for (const item of items) {
-        if (!item.medicineId || !item.qty) continue;
-        const q = parseInt(item.qty, 10);
-        if (isNaN(q) || q <= 0) continue;
+        if (!item.medicineId) {
+          return sendError(res, "Invalid items", 400);
+        }
+        const q = parsePositiveInteger(item.qty);
+        if (q === null) {
+          return sendError(res, "Quantity must be a positive integer", 400);
+        }
         const existing = aggregates.get(item.medicineId) || 0;
         aggregates.set(item.medicineId, existing + q);
       }
@@ -2037,7 +2066,14 @@ dashboardRouter.post(
                where: { id: medicineId, storeId: req.store.id },
                include: {
                  inventory: {
-                   where: { storeId: req.store.id, qtyAvailable: { gt: 0 } },
+                   where: {
+                     storeId: req.store.id,
+                     qtyAvailable: { gt: 0 },
+                     OR: [
+                       { expiryDate: null },
+                       { expiryDate: { gt: new Date() } },
+                     ],
+                   },
                    orderBy: { expiryDate: 'asc' }
                  }
                }
@@ -2148,7 +2184,11 @@ dashboardRouter.post(
                  where: {
                    id: deduction.batchId,
                    storeId: req.store.id,
-                   qtyAvailable: { gte: deduction.amount }
+                   qtyAvailable: { gte: deduction.amount },
+                   OR: [
+                     { expiryDate: null },
+                     { expiryDate: { gt: new Date() } },
+                   ],
                  },
                  data: { qtyAvailable: { decrement: deduction.amount } }
                });
