@@ -1,7 +1,7 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "An outpass Management System",
+  "description": "MedLedger pharmacy inventory and supplier API",
   "main": "dist/index.js",
   "scripts": {
     "dev:server": "nodemon --watch '*.ts' --exec 'ts-node --transpile-only' ./index.ts",
@@ -15,7 +15,7 @@
     "test": "TS_NODE_TRANSPILE_ONLY=1 node --require ts-node/register --test --test-force-exit tests/regression.test.ts"
   },
   "author": "SreeCharan Desu",
-  "license": "MIT",
+  "license": "BSD-3-Clause",
   "devDependencies": {
     "@prisma/client": "7.1.0",
     "@types/bcrypt": "^5.0.2",
