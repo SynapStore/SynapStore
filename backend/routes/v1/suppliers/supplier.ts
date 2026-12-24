@@ -857,6 +857,9 @@ router.post(
       if (!request) return sendError(res, "Request not found", 404);
 
       if (request.supplierId !== supplier.id) return sendError(res, "Unauthorized", 403);
+      if (request.status === "FULFILLED") {
+        return sendError(res, "Request already fulfilled", 409);
+      }
       // Allow PENDING status for direct fulfillment (Accept & Fulfill)
       if (request.status !== "ACCEPTED" && request.status !== "PENDING") {
         return sendError(res, "Request must be PENDING or ACCEPTED to fulfill", 400);
@@ -870,16 +873,28 @@ router.post(
 
       // Logic for RETURN requests
       if (requestType === "RETURN") {
-        await prisma.$transaction(async (tx) => {
-          await tx.supplierRequest.update({
-            where: { id: requestId },
+        const claimed = await prisma.$transaction(async (tx) => {
+          const updated = await tx.supplierRequest.updateMany({
+            where: {
+              id: requestId,
+              supplierId: supplier.id,
+              status: { in: ["PENDING", "ACCEPTED"] }
+            },
             data: { status: "FULFILLED" }
           });
+          if (updated.count !== 1) {
+            return false;
+          }
 
           // Clean up inventory even in fulfillment path for returns
           // @ts-ignore
           await cleanupReturnInventory(tx, request.payload);
+          return true;
         }, { timeout: 45000 });
+
+        if (!claimed) {
+          return sendError(res, "Return request is no longer open for fulfillment", 409);
+        }
 
         // Notify Store Owner
         const store = await prisma.store.findUnique({

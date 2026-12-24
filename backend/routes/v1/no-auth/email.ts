@@ -17,11 +17,12 @@ const esc = (v: unknown) =>
 
 /**
  * These endpoints are public and can send mail from the app's SMTP account.
- * When EMAIL_API_KEY is set, callers must send it in the x-api-key header.
+ * Fail closed: EMAIL_API_KEY must be configured and the caller must send it
+ * in the x-api-key header.
  */
 router.use((req, res, next) => {
   const key = process.env.EMAIL_API_KEY;
-  if (key && req.headers["x-api-key"] !== key) {
+  if (!key || req.headers["x-api-key"] !== key) {
     return res.status(401).json({ error: "Unauthorized" });
   }
   return next();

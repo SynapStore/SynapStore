@@ -6,6 +6,11 @@ const PORT = Number(process.env.PORT) || 3000;
 
 let server: Server;
 
+// Keep the API alive if a background mail send rejects without a local catch.
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+});
+
 // ensureAdmin();
 
 server = app.listen(PORT, () => {

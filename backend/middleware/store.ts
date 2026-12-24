@@ -51,11 +51,19 @@ export async function storeContext(
       },
     });
 
-    // Check header Override
+    // Check header override. An explicit store id must match an assignment;
+    // never fall back to another store when the header is invalid or foreign.
     const headerStoreId = req.headers["x-store-id"];
-    if (headerStoreId && typeof headerStoreId === "string") {
-       const specificLink = await prisma.userStoreRole.findFirst({
-        where: { userId, storeId: headerStoreId },
+    if (headerStoreId !== undefined) {
+      const requestedStoreId = Array.isArray(headerStoreId)
+        ? headerStoreId[0]
+        : headerStoreId;
+      if (typeof requestedStoreId !== "string" || requestedStoreId.trim() === "") {
+        return res.status(403).json({ error: "invalid_store" });
+      }
+
+      const specificLink = await prisma.userStoreRole.findFirst({
+        where: { userId, storeId: requestedStoreId },
         select: {
           storeId: true,
           role: true,
@@ -71,7 +79,10 @@ export async function storeContext(
           },
         },
       });
-      if (specificLink) link = specificLink;
+      if (!specificLink) {
+        return res.status(403).json({ error: "invalid_store" });
+      }
+      link = specificLink;
     }
 
     // no store assigned -> user must create one -- UNLESS they are a SUPPLIER/SUPERADMIN
