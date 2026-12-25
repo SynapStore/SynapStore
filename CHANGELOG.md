@@ -9,6 +9,17 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Vercel configuration for the React client, including SPA rewrites and a production configuration screen when `VITE_API_URL` is missing.
+- Client production build in CI.
+
+### Changed
+
+- Client copy now describes batch stock, expiry, checkout rules, and supplier requests.
+- The mobile viewport uses the device width.
+- Production client builds no longer fall back to localhost or hardcoded third-party service URLs.
+
+### Added
+
 - Public open-source project files: contributing guide, security policy, code of conduct, and CI.
 - Backend regression tests for checkout roles, expired batches, store isolation, and returns.
 

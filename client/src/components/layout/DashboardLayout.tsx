@@ -7,9 +7,9 @@ export const DashboardLayout = () => {
   return (
     <RequireAuth>
       <DashboardNavigationGuard />
-      <div className="flex bg-slate-50 min-h-screen">
+      <div className="flex min-h-screen flex-col bg-slate-50 md:flex-row">
         <Sidebar />
-        <main className="flex-1 ml-64 p-8">
+        <main className="flex-1 p-4 md:ml-64 md:p-8">
           <Outlet />
         </main>
       </div>

@@ -343,6 +343,7 @@ const SuperAdminDashboard: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [graphData, setGraphData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // React Flow State
   const [nodes, setNodes, onNodesChange] = useNodesState<any>([]);
@@ -442,6 +443,7 @@ const SuperAdminDashboard: React.FC = () => {
 
   const fetchData = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       if (activeTab === "analytics") {
         const res = await adminApi.getDashboardAnalytics();
@@ -514,6 +516,9 @@ const SuperAdminDashboard: React.FC = () => {
       }
     } catch (err) {
       console.error("Failed to fetch admin data", err);
+      setLoadError(
+        "Admin records could not be loaded. Check the API connection and try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -810,6 +815,11 @@ const SuperAdminDashboard: React.FC = () => {
 
       {/* Main Content Area */}
       <main className="max-w-7xl mx-auto px-6 py-8 pb-32">
+        {loadError ? (
+          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {loadError}
+          </div>
+        ) : null}
         <AnimatePresence mode="wait">
           {activeTab === "analytics" &&
             (loading && !analytics ? (

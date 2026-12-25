@@ -1,13 +1,16 @@
 import type { ChatRequest, ChatResponse } from "../../types/chat";
-
-const CHAT_API_URL = "https://anandvelpuri-zenith.hf.space/chat";
+import { getAssistantUrl } from "../config";
 
 export async function sendChatMessage(
   payload: ChatRequest,
   jwtToken: string,
 ): Promise<ChatResponse> {
-  // Ensure we have a valid URL - removing double slashes if any (except protocol)
-  const cleanUrl = CHAT_API_URL.replace(/([^:]\/)\/+/g, "$1");
+  const assistantUrl = getAssistantUrl();
+  if (!assistantUrl) {
+    throw new Error("The assistant is not configured for this deployment.");
+  }
+
+  const cleanUrl = `${assistantUrl}/chat`.replace(/([^:]\/)\/+/g, "$1");
 
   const res = await fetch(cleanUrl, {
     method: "POST",

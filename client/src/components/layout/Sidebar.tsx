@@ -20,12 +20,12 @@ export const Sidebar = () => {
   ];
 
   return (
-    <div className="w-64 bg-white border-r border-slate-200 min-h-screen flex flex-col fixed left-0 top-0 bottom-0 z-10">
+    <div className="w-full bg-white border-b border-slate-200 flex flex-col md:w-64 md:border-r md:border-b-0 md:min-h-screen md:fixed md:left-0 md:top-0 md:bottom-0 z-10">
       <div className="p-6 flex items-center gap-2 border-b border-slate-100">
         <div className="w-8 h-8 rounded-lg bg-black flex items-center justify-center text-white">
           <Store size={20} />
         </div>
-        <span className="font-bold text-lg text-slate-800">SynapStore</span>
+        <span className="font-bold text-lg text-slate-800">MedLedger</span>
       </div>
 
       <nav className="flex-1 p-4 space-y-1">

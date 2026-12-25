@@ -294,7 +294,7 @@ const StoreCreate = () => {
                     How do you want to get started?
                   </h2>
                   <p className="text-slate-500 text-sm">
-                    Choose your path to begin your SynapStore journey.
+                    Choose whether you manage a store or supply medicines.
                   </p>
                 </div>
 

@@ -26,41 +26,8 @@
   --chart-5: 340 75% 55%;
 }
 
-
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-
-  to {
-    transform: translateX(calc(-100% - var(--gap)));
-  }
-}
-
-@keyframes marquee-vertical {
-  from {
-    transform: translateY(0);
-  }
-
-  to {
-    transform: translateY(calc(-100% - var(--gap)));
-  }
-}
-
-.animate-marquee {
-  animation: marquee var(--duration, 40s) linear infinite;
-}
-
-.animate-marquee-vertical {
-  animation: marquee-vertical var(--duration, 40s) linear infinite;
-}
-
 * {
-  font-family: "Cabin", sans-serif;
-  font-optical-sizing: auto;
-  font-weight: 400;
-  font-style: normal;
-  font-variation-settings: "wdth" 100;
+  font-family: "Source Sans 3", "Segoe UI", sans-serif;
 }
 
 html {
@@ -70,24 +37,10 @@ html {
 body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: var(--bg-page, #FFFFFF);
+  background-color: var(--bg-page, #ffffff);
   color: var(--text-default, #374151);
 }
 
-/* For components still using CSS variables rather than Tailwind classes */
 .bg-brand-primary {
   background-color: var(--brand-primary) !important;
-}
-
-.text-brand-primary {
-  color: var(--brand-primary) !important;
-}
-
-.border-brand {
-  border-color: var(--border) !important;
-}
-
-/* Example gradient helper */
-.bg-brand-gradient {
-  background: linear-gradient(90deg, var(--brand-primary), var(--brand-primary-dark));
 }

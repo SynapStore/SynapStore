@@ -111,6 +111,7 @@ const SupplierDashboardInner: React.FC = () => {
     | "upload"
   >("dashboard");
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [uploadStatusMessage, setUploadStatusMessage] = useState<string>("");
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isConnecting, setIsConnecting] = useState(false);
@@ -245,6 +246,7 @@ const SupplierDashboardInner: React.FC = () => {
   // This replaces fetchData to center data handling and cache response
   const refreshData = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       // 1. Fetch Main Supplier Details (Requests, Orders, Connected Stores, Profile)
       if (currentSupplier?.id) {
@@ -284,6 +286,9 @@ const SupplierDashboardInner: React.FC = () => {
       setDataLoaded(true);
     } catch (err) {
       console.error("Refresh error", err);
+      setLoadError(
+        "Supplier records could not be loaded. Check the API connection and try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -723,6 +728,26 @@ const SupplierDashboardInner: React.FC = () => {
     (store) =>
       !requests.some((r) => r.storeId === store.id && r.status === "PENDING"),
   );
+
+  if (loadError && !dataLoaded) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center">
+          <h1 className="text-xl font-semibold text-slate-900">
+            Supplier portal unavailable
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-slate-600">{loadError}</p>
+          <button
+            type="button"
+            className="mt-6 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white"
+            onClick={() => refreshData()}
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex flex-col relative">

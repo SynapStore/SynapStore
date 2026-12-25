@@ -75,10 +75,14 @@ app.use((req, res, next) => {
   next();
 });
 
+const extraOrigins = (process.env.FRONTEND_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const allowedOrigins = [
   process.env.FRONTEND_URL || "http://localhost:5173",
-  "https://synapstore.me",
-  "https://www.synapstore.me",
+  ...extraOrigins,
   "https://secure.payu.in",
   "https://test.payu.in",
 ];
