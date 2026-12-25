@@ -4,6 +4,8 @@ MedLedger tracks pharmacy stock by batch, records each stock movement, and conne
 
 Checkout is allowed for `STORE_OWNER`, `MANAGER`, and `STAFF`. `READ_ONLY` receives HTTP 403.
 
+The client is live at [https://medledger-client.vercel.app](https://medledger-client.vercel.app). Sign-in currently shows a configuration screen because no public Express API URL exists yet.
+
 The GitHub homepage `https://www.synapstore.me` is a parked domain lander. It is not a MedLedger deployment. `https://medledger.vercel.app` is an unrelated health-records site.
 
 ## Run locally
@@ -82,13 +84,15 @@ Set these in the Vercel project. Do not commit secret values.
 | `VITE_FORECAST_URL` | No | Forecast service origin. Leave empty to disable forecasting. |
 | `VITE_SUPPLIER_UPLOAD_URL` | No | Supplier upload service origin. Leave empty to disable file upload. |
 
-If `VITE_API_URL` is missing from a production build, the client shows a configuration screen instead of a blank page.
+If `VITE_API_URL` is missing from a production build, the client shows a configuration screen instead of a blank page. The current deployment at `https://medledger-client.vercel.app` is in that state. Set `VITE_API_URL` only after a public API origin exists, then rebuild the client.
 
 `VITE_BASE_URL` is accepted as a fallback for `VITE_API_URL`.
 
 ## Host the API
 
 The Express API is not safe to run as Vercel serverless functions. Prisma keeps a PostgreSQL pool, BullMQ keeps a Redis connection, and notification work runs in a separate worker process. Host the API on a persistent Node.js server.
+
+A Neon PostgreSQL database named `medledger` is provisioned for that API host. The Prisma schema has been applied. Copy `DATABASE_URL` from the Neon console into the API host environment. Do not commit the connection string. The API still needs Redis and a public host before `VITE_API_URL` can be set.
 
 On that host, set at least:
 
@@ -102,7 +106,7 @@ On that host, set at least:
 | `FRONTEND_ORIGINS` | Optional comma-separated extra client origins |
 | `BACKEND_URL` | Public API origin |
 
-Also set SMTP, Google, PayU, Turnstile, and cron secrets when those features are used. See `backend/.env.example`. After the client is live, set `FRONTEND_URL` to the Vercel URL and redeploy the API.
+Also set SMTP, Google, PayU, Turnstile, and cron secrets when those features are used. See `backend/.env.example`. Set `FRONTEND_URL` to `https://medledger-client.vercel.app` and allow that origin in CORS.
 
 If a Vercel project is pointed at `backend/`, the handler returns HTTP 503 and asks for a persistent API host.
 
