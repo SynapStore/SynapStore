@@ -7,7 +7,7 @@ export class CryptoService {
     const b64 = process.env.DATA_KEY_B64;
     if (!b64) {
       throw new Error(
-        "DATA_KEY_B64 not set. Generate a 32-byte key and set env var DATA_KEY_B64."
+        "DATA_KEY_B64 not set. Generate a 32-byte key and set env var DATA_KEY_B64.",
       );
     }
     this.dek = Buffer.from(b64, "base64");
@@ -48,7 +48,10 @@ export class CryptoService {
     if (plaintext === null || plaintext === undefined || plaintext === "") {
       return "";
     }
-    const h = crypto.createHmac("sha256", this.dek).update(String(plaintext)).digest();
+    const h = crypto
+      .createHmac("sha256", this.dek)
+      .update(String(plaintext))
+      .digest();
     const nonce = h.slice(0, 12); // 12 bytes nonce for GCM
     const cipher = crypto.createCipheriv("aes-256-gcm", this.dek, nonce);
     const ct = Buffer.concat([
@@ -102,10 +105,17 @@ export class CryptoService {
    * @param fields - Array of field names to encrypt
    * @returns New object with encrypted fields
    */
-  encryptObject(obj: Record<string, any>, fields: string[]): Record<string, any> {
+  encryptObject(
+    obj: Record<string, any>,
+    fields: string[],
+  ): Record<string, any> {
     const encrypted = { ...obj };
     for (const field of fields) {
-      if (encrypted[field] !== undefined && encrypted[field] !== null && encrypted[field] !== "") {
+      if (
+        encrypted[field] !== undefined &&
+        encrypted[field] !== null &&
+        encrypted[field] !== ""
+      ) {
         encrypted[field] = this.encryptCell(String(encrypted[field]));
       }
     }
@@ -118,7 +128,10 @@ export class CryptoService {
    * @param fields - Array of field names to decrypt
    * @returns New object with decrypted fields
    */
-  decryptObject(obj: Record<string, any>, fields: string[]): Record<string, any> {
+  decryptObject(
+    obj: Record<string, any>,
+    fields: string[],
+  ): Record<string, any> {
     if (!obj) return obj;
     const decrypted = { ...obj };
     for (const field of fields) {
@@ -139,7 +152,10 @@ export class CryptoService {
    * @param fields - Array of field names to decrypt
    * @returns New array with decrypted objects
    */
-  decryptArray(arr: Record<string, any>[], fields: string[]): Record<string, any>[] {
+  decryptArray(
+    arr: Record<string, any>[],
+    fields: string[],
+  ): Record<string, any>[] {
     if (!arr || !Array.isArray(arr)) return arr;
     return arr.map((item) => this.decryptObject(item, fields));
   }
@@ -150,7 +166,10 @@ export class CryptoService {
    * @param fieldMap - Map of field paths to encrypt (e.g., { "user.email": true })
    * @returns New object with encrypted nested fields
    */
-  encryptNested(obj: Record<string, any>, fieldMap: Record<string, boolean>): Record<string, any> {
+  encryptNested(
+    obj: Record<string, any>,
+    fieldMap: Record<string, boolean>,
+  ): Record<string, any> {
     const encrypted = { ...obj };
     for (const fieldPath in fieldMap) {
       const parts = fieldPath.split(".");
@@ -160,7 +179,12 @@ export class CryptoService {
         current = current[parts[i]];
       }
       const lastPart = parts[parts.length - 1];
-      if (current && current[lastPart] !== undefined && current[lastPart] !== null && current[lastPart] !== "") {
+      if (
+        current &&
+        current[lastPart] !== undefined &&
+        current[lastPart] !== null &&
+        current[lastPart] !== ""
+      ) {
         current[lastPart] = this.encryptCell(String(current[lastPart]));
       }
     }
@@ -173,7 +197,10 @@ export class CryptoService {
    * @param fieldMap - Map of field paths to decrypt
    * @returns New object with decrypted nested fields
    */
-  decryptNested(obj: Record<string, any>, fieldMap: Record<string, boolean>): Record<string, any> {
+  decryptNested(
+    obj: Record<string, any>,
+    fieldMap: Record<string, boolean>,
+  ): Record<string, any> {
     if (!obj) return obj;
     const decrypted = { ...obj };
     for (const fieldPath in fieldMap) {
@@ -184,7 +211,11 @@ export class CryptoService {
         current = current[parts[i]];
       }
       const lastPart = parts[parts.length - 1];
-      if (current && current[lastPart] !== undefined && current[lastPart] !== null) {
+      if (
+        current &&
+        current[lastPart] !== undefined &&
+        current[lastPart] !== null
+      ) {
         const dec = this.decryptCell(current[lastPart]);
         if (dec !== null) {
           current[lastPart] = dec;

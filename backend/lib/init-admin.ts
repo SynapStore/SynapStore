@@ -7,7 +7,9 @@ export async function ensureAdmin() {
   const password = process.env.ADMIN_PASSWORD;
 
   if (!email || !password) {
-    console.log("No ADMIN_EMAIL/ADMIN_PASSWORD env vars found; skipping admin creation.");
+    console.log(
+      "No ADMIN_EMAIL/ADMIN_PASSWORD env vars found; skipping admin creation.",
+    );
     return;
   }
 
@@ -25,25 +27,28 @@ export async function ensureAdmin() {
     where: { globalRole: "SUPERADMIN" },
   });
 
-  let targetUser = superAdmins.find(u => 
-      u.username === username || 
-      u.email === email || 
+  let targetUser = superAdmins.find(
+    (u) =>
+      u.username === username ||
+      u.email === email ||
       u.username === encUsername || // Hit if stored as double-encrypted
-      u.email === encEmail          // Hit if stored as double-encrypted
+      u.email === encEmail, // Hit if stored as double-encrypted
   );
 
   // 2. If not found in SUPERADMINs, try generic lookup by username (manual enc required for lookup)
   if (!targetUser) {
-    targetUser = await prisma.user.findUnique({
-      where: { username: encUsername },
-    }) || undefined;
+    targetUser =
+      (await prisma.user.findUnique({
+        where: { username: encUsername },
+      })) || undefined;
   }
-  
+
   // 3. If still not found, try generic lookup by email (manual enc required for lookup)
   if (!targetUser) {
-    targetUser = await prisma.user.findUnique({
-      where: { email: encEmail },
-    }) || undefined;
+    targetUser =
+      (await prisma.user.findUnique({
+        where: { email: encEmail },
+      })) || undefined;
   }
 
   if (targetUser) {
@@ -65,19 +70,19 @@ export async function ensureAdmin() {
     console.log("Creating new admin user...");
     // Create using PLAINTEXT fields. Middleware will encrypt them.
     try {
-        await prisma.user.create({
-            data: {
-                username: username,
-                email: email,
-                passwordHash: hashed,
-                globalRole: "SUPERADMIN",
-                isActive: true,
-                isverified: true,
-            },
-        });
-        console.log("Admin user created.");
-    } catch(e) {
-        console.error("Creation failed even after checks.", e);
+      await prisma.user.create({
+        data: {
+          username: username,
+          email: email,
+          passwordHash: hashed,
+          globalRole: "SUPERADMIN",
+          isActive: true,
+          isverified: true,
+        },
+      });
+      console.log("Admin user created.");
+    } catch (e) {
+      console.error("Creation failed even after checks.", e);
     }
   }
 
@@ -86,20 +91,24 @@ export async function ensureAdmin() {
   const allSuperAdmins = await prisma.user.findMany({
     where: { globalRole: "SUPERADMIN" },
   });
-  
-  for (const admin of allSuperAdmins) { 
-     // We expect the correct admin to now have username === "SUPERADMIN" (decrypted)
-     // If middleware is working, `admin.username` should be "SUPERADMIN".
-     // If `admin.email` is email.
-     
-     const isTarget = admin.username === username && admin.email === email;
-     
-     if (!isTarget) {
-         console.log(`Demoting extra SUPERADMIN ${admin.id} (${admin.username})...`);
-         await prisma.user.update({
-             where: { id: admin.id },
-             data: { globalRole: "STORE_OWNER" } 
-         }).catch(e => console.error(`Failed to demote ${admin.id}`, e));
-     }
+
+  for (const admin of allSuperAdmins) {
+    // We expect the correct admin to now have username === "SUPERADMIN" (decrypted)
+    // If middleware is working, `admin.username` should be "SUPERADMIN".
+    // If `admin.email` is email.
+
+    const isTarget = admin.username === username && admin.email === email;
+
+    if (!isTarget) {
+      console.log(
+        `Demoting extra SUPERADMIN ${admin.id} (${admin.username})...`,
+      );
+      await prisma.user
+        .update({
+          where: { id: admin.id },
+          data: { globalRole: "STORE_OWNER" },
+        })
+        .catch((e) => console.error(`Failed to demote ${admin.id}`, e));
+    }
   }
 }

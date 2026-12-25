@@ -72,9 +72,7 @@ export default function WhyChooseUs() {
             <ul className="space-y-4 flex-1 relative z-10">
               {SynapItems.map((t) => (
                 <li key={t} className="flex items-start gap-3">
-                  <CheckCircle2
-                    className="w-7 h-7 shrink-0 text-white"
-                  />
+                  <CheckCircle2 className="w-7 h-7 shrink-0 text-white" />
                   <p className="text-white font-medium">{t}</p>
                 </li>
               ))}

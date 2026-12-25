@@ -1,5 +1,4 @@
-
-import { setCookie, getCookie, removeCookie } from './cookieUtils';
+import { setCookie, getCookie, removeCookie } from "./cookieUtils";
 
 // Simplified storage utility without encryption
 export const encryptData = (data: any): string => {
@@ -31,11 +30,11 @@ export const secureStorage = {
 
   getItem: (key: string) => {
     let stored = null;
-    
+
     if (typeof window !== "undefined") {
       stored = window.localStorage.getItem(key);
     }
-    
+
     if (!stored) {
       const cookieVal = getCookie(key);
       if (cookieVal) {
@@ -65,5 +64,5 @@ export const secureStorage = {
       window.localStorage.clear();
     }
     removeCookie("synapstore:auth");
-  }
+  },
 };

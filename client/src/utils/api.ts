@@ -15,23 +15,27 @@ const getBaseUrl = () =>
   // "http://10.80.100.219:3000";
   "http://localhost:3000";
 
-export const jsonFetch = async <T = any>(path: string, opts: FetchOpts = {}) => {
+export const jsonFetch = async <T = any>(
+  path: string,
+  opts: FetchOpts = {},
+) => {
   const baseUrl = getBaseUrl();
   const url = `${baseUrl}${path}`;
   const headers: HeadersInit = {
     "Content-Type": "application/json",
     ...(opts.headers || {}),
   };
-  ``
+  ``;
   if (opts.token && !isTokenExpiredSafe(opts.token)) {
     // TypeScript's HeadersInit does not support direct property assignment for custom headers.
     // We need to ensure headers is a plain object before adding Authorization.
     if (headers instanceof Headers) {
-      headers.set('Authorization', `Bearer ${opts.token}`);
+      headers.set("Authorization", `Bearer ${opts.token}`);
     } else if (Array.isArray(headers)) {
-      headers.push(['Authorization', `Bearer ${opts.token}`]);
+      headers.push(["Authorization", `Bearer ${opts.token}`]);
     } else {
-      (headers as Record<string, string>)['Authorization'] = `Bearer ${opts.token}`;
+      (headers as Record<string, string>)["Authorization"] =
+        `Bearer ${opts.token}`;
     }
   }
 
@@ -49,10 +53,7 @@ export const jsonFetch = async <T = any>(path: string, opts: FetchOpts = {}) => 
 
   if (!res.ok) {
     const message =
-      body?.error ||
-      body?.message ||
-      res.statusText ||
-      "request failed";
+      body?.error || body?.message || res.statusText || "request failed";
     const details = body?.details;
     const code = body?.code;
     const error = new Error(message) as any;
@@ -63,4 +64,3 @@ export const jsonFetch = async <T = any>(path: string, opts: FetchOpts = {}) => 
 
   return body as T;
 };
-

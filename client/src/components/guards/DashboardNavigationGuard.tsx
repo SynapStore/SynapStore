@@ -36,4 +36,3 @@ export default function DashboardNavigationGuard() {
 
   return null; // no render UI
 }
-

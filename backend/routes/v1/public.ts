@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import prisma from "../../lib/prisma";
 import { sendSuccess, sendError, sendInternalError } from "../../lib/api";
@@ -17,7 +16,7 @@ const setPublicCache = (res: any) => {
 router.get("/s/:slug", async (req, res) => {
   try {
     const { slug } = req.params;
-    console.log(slug)
+    console.log(slug);
     const store = await prisma.store.findUnique({
       where: { slug },
       select: {
@@ -41,9 +40,9 @@ router.get("/s/:slug", async (req, res) => {
             strength: true,
             dosageForm: true,
             // price? InventoryBatch has price. Medicine doesn't have direct price.
-          }
-        }
-      }
+          },
+        },
+      },
     });
 
     if (!store || !store.isActive) {
@@ -75,15 +74,15 @@ router.get("/sp/:slug", async (req, res) => {
         contactName: true,
         isActive: true,
         medicines: {
-             where: { isActive: true },
-             take: 10,
-             select: {
-                id: true,
-                brandName: true,
-                genericName: true
-             }
-        }
-      }
+          where: { isActive: true },
+          take: 10,
+          select: {
+            id: true,
+            brandName: true,
+            genericName: true,
+          },
+        },
+      },
     });
 
     if (!supplier || !supplier.isActive) {

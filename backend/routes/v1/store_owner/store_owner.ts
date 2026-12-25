@@ -1,21 +1,42 @@
-
 // src/routes/v1/dashboard.ts
 import { Router, Request, Response, NextFunction } from "express";
-import { storeContext, requireStore, RequestWithUser } from "../../../middleware/store";
+import {
+  storeContext,
+  requireStore,
+  RequestWithUser,
+} from "../../../middleware/store";
 import { authenticate } from "../../../middleware/authenticate";
 import type { Role } from "@prisma/client";
 import prisma from "../../../lib/prisma";
 import { requireRole } from "../../../middleware/requireRole";
 import { crypto$ } from "../../../lib/crypto";
 import { sendMail } from "../../../lib/mailer";
-import { getRequestAcceptedEmailTemplate, getRequestRejectedEmailTemplate, getStoreConnectionRequestEmailTemplate, getSupplierRequestEmailTemplate, getDisconnectionEmailTemplate, getReorderRequestEmailTemplate, getCustomerReceiptEmailTemplate, getReturnRequestEmailTemplate } from "../../../lib/emailTemplates";
-// import router from "../auth/email-auth"; 
-import { sendSuccess, sendError, handlePrismaError, sendInternalError, handleZodError } from "../../../lib/api";
+import {
+  getRequestAcceptedEmailTemplate,
+  getRequestRejectedEmailTemplate,
+  getStoreConnectionRequestEmailTemplate,
+  getSupplierRequestEmailTemplate,
+  getDisconnectionEmailTemplate,
+  getReorderRequestEmailTemplate,
+  getCustomerReceiptEmailTemplate,
+  getReturnRequestEmailTemplate,
+} from "../../../lib/emailTemplates";
+// import router from "../auth/email-auth";
+import {
+  sendSuccess,
+  sendError,
+  handlePrismaError,
+  sendInternalError,
+  handleZodError,
+} from "../../../lib/api";
 import { notificationQueue } from "../../../lib/queue";
 import { z } from "zod";
 import PDFDocument from "pdfkit";
 import { generateReceiptPDF } from "../../../utils/receipt_generator";
-import { decryptCell, dekFromEnv } from "../../../middleware/prisma_crypto_middleware";
+import {
+  decryptCell,
+  dekFromEnv,
+} from "../../../middleware/prisma_crypto_middleware";
 import payuService from "../../../lib/payu";
 import { parsePositiveInteger } from "../../../lib/quantity";
 
@@ -56,13 +77,13 @@ dashboardRouter.get(
       const { slug } = req.params;
       const store = await prisma.store.findUnique({
         where: { slug: slug.toLowerCase() },
-        select: { id: true }
+        select: { id: true },
       });
       return sendSuccess(res, "Slug availability check", { available: !store });
     } catch (err) {
       return sendInternalError(res, err, "Failed to check slug availability");
     }
-  }
+  },
 );
 
 dashboardRouter.use(storeContext);
@@ -74,8 +95,7 @@ dashboardRouter.use(requireStore);
 function permissionsForRoles(roles: RoleEnum[] = []) {
   const has = (r: RoleEnum) => roles.includes(r);
 
-  const canManageUsers =
-    has("SUPERADMIN") || has("STORE_OWNER");
+  const canManageUsers = has("SUPERADMIN") || has("STORE_OWNER");
   const canEditInventory = canManageUsers || has("MANAGER") || has("STAFF");
   const canCreateReorder =
     canManageUsers || has("MANAGER") || has("STORE_OWNER");
@@ -94,7 +114,7 @@ function permissionsForRoles(roles: RoleEnum[] = []) {
 /**
  * GET /v1/dashboard/store
  * Description: Returns the current store context and permissions for the authenticated user.
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token>
  * Body: None
  * Responses:
@@ -108,15 +128,15 @@ dashboardRouter.get(
   async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
       const user = req.user;
-            console.log(user)
+      console.log(user);
 
       if (!user) return sendError(res, "Unauthenticated", 401);
       const store = req.store;
       if (!store) {
-        return sendError(res, "No store found in context", 403, { 
-            code: "no_store_found", 
-            needsStoreSetup: true,
-            user: { globalRole: user.globalRole } // Send globalRole for frontend check
+        return sendError(res, "No store found in context", 403, {
+          code: "no_store_found",
+          needsStoreSetup: true,
+          user: { globalRole: user.globalRole }, // Send globalRole for frontend check
         });
       }
 
@@ -129,7 +149,7 @@ dashboardRouter.get(
 
       res.setHeader(
         "Cache-Control",
-        "private, max-age=60, stale-while-revalidate=30"
+        "private, max-age=60, stale-while-revalidate=30",
       );
 
       return sendSuccess(res, "Store context retrieved", {
@@ -154,13 +174,13 @@ dashboardRouter.get(
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
  * GET /v1/dashboard/bootstrap
  * Description: Bootstraps the dashboard with extensive data (sales, inventory, low stock, etc.).
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token>
  * Query Params:
  *  - days: number (default 30) - number of days for sales window
@@ -184,7 +204,10 @@ dashboardRouter.get(
 
       const store = req.store;
       if (!store)
-        return sendError(res, "No store found", 403, { code: "no_store_found", needsStoreSetup: true });
+        return sendError(res, "No store found", 403, {
+          code: "no_store_found",
+          needsStoreSetup: true,
+        });
 
       const storeId = String(store.id);
 
@@ -193,20 +216,20 @@ dashboardRouter.get(
       const topLimit = Math.min(Math.max(Number(req.query.top ?? 10), 1), 100);
       const recentSalesLimit = Math.min(
         Math.max(Number(req.query.recent ?? 20), 1),
-        200
+        200,
       );
       const lowStockThreshold = 50;
       const expiriesDays = Math.max(Number(req.query.expiriesDays ?? 90), 1);
       const agingBuckets = req.query.agingBuckets
         ? String(req.query.agingBuckets)
-          .split(",")
-          .map((s) => Number(s))
+            .split(",")
+            .map((s) => Number(s))
         : [30, 90, 180, 365]; // days
       const salesWindowStart = new Date(
-        Date.now() - days * 24 * 60 * 60 * 1000
+        Date.now() - days * 24 * 60 * 60 * 1000,
       );
       const expiriesHorizon = new Date(
-        Date.now() + expiriesDays * 24 * 60 * 60 * 1000
+        Date.now() + expiriesDays * 24 * 60 * 60 * 1000,
       );
 
       // 2. Parallel Optimized Fetches
@@ -234,17 +257,17 @@ dashboardRouter.get(
           },
           _sum: { totalValue: true },
           _avg: { totalValue: true },
-          _count: true
+          _count: true,
         }),
         prisma.inventoryBatch.aggregate({
           where: { storeId },
           _sum: { qtyAvailable: true, qtyReserved: true, qtyReceived: true },
         }),
         prisma.inventoryBatch.findMany({
-          where: { storeId, qtyAvailable: { lte: lowStockThreshold }},
+          where: { storeId, qtyAvailable: { lte: lowStockThreshold } },
           orderBy: { qtyAvailable: "asc" },
           take: 200,
-          include: { medicine: true }
+          include: { medicine: true },
         }),
         prisma.inventoryBatch.findMany({
           where: {
@@ -254,7 +277,7 @@ dashboardRouter.get(
           },
           orderBy: { expiryDate: "asc" },
           take: 500,
-          include: { medicine: true }
+          include: { medicine: true },
         }),
         prisma.saleItem.groupBy({
           by: ["medicineId"],
@@ -275,7 +298,7 @@ dashboardRouter.get(
           take: recentSalesLimit,
           include: {
             items: {
-              include: { medicine: true }
+              include: { medicine: true },
             },
           },
         }),
@@ -293,10 +316,7 @@ dashboardRouter.get(
         }),
         prisma.supplier.findMany({
           where: {
-            OR: [
-              { storeId },
-              { supplierStores: { some: { storeId } } }
-            ]
+            OR: [{ storeId }, { supplierStores: { some: { storeId } } }],
           },
           select: {
             id: true,
@@ -305,8 +325,8 @@ dashboardRouter.get(
             contactName: true,
             isActive: true,
             user: {
-              select: { email: true }
-            }
+              select: { email: true },
+            },
           },
         }),
         Promise.resolve(0), // Webhooks placeholder
@@ -318,7 +338,7 @@ dashboardRouter.get(
         paymentMethodsAgg,
         categoryBreakdownRaw,
         stockMovementAgg,
-        agingBucketsRaw 
+        agingBucketsRaw,
       ] = await Promise.all([
         // Sales by Day
         prisma.$queryRaw`
@@ -343,7 +363,11 @@ dashboardRouter.get(
         // Payment Methods GroupBy
         prisma.sale.groupBy({
           by: ["paymentMethod"],
-          where: { storeId, createdAt: { gte: salesWindowStart }, paymentStatus: "PAID" },
+          where: {
+            storeId,
+            createdAt: { gte: salesWindowStart },
+            paymentStatus: "PAID",
+          },
           _count: true,
           _sum: { totalValue: true },
         }),
@@ -381,15 +405,17 @@ dashboardRouter.get(
             FROM "InventoryBatch"
             WHERE "storeId" = ${storeId} AND "receivedAt" IS NOT NULL
             GROUP BY bucket
-        `
+        `,
       ]);
 
       // Map values after chunked fetches
       const salesStats = recentRevenueAgg; // Alias for processing logic
 
-
       // Cache for 30s
-      res.setHeader('Cache-Control', 'private, max-age=10, stale-while-revalidate=30');
+      res.setHeader(
+        "Cache-Control",
+        "private, max-age=10, stale-while-revalidate=30",
+      );
 
       // --- Processing ---
 
@@ -403,12 +429,22 @@ dashboardRouter.get(
       };
 
       // Helper to fetch medicine details for Top Movers (since groupBy doesn't include relation)
-      const topMoverMedIds = topMoversRaw.map(t => t.medicineId);
+      const topMoverMedIds = topMoversRaw.map((t) => t.medicineId);
       const topMoverMeds = await prisma.medicine.findMany({
         where: { id: { in: topMoverMedIds } },
-        select: { id: true, brandName: true, genericName: true, category: true, sku: true, strength: true, dosageForm: true }
+        select: {
+          id: true,
+          brandName: true,
+          genericName: true,
+          category: true,
+          sku: true,
+          strength: true,
+          dosageForm: true,
+        },
       });
-      const topMoverMedsMap = Object.fromEntries(topMoverMeds.map(m => [m.id, m]));
+      const topMoverMedsMap = Object.fromEntries(
+        topMoverMeds.map((m) => [m.id, m]),
+      );
 
       // Enrich Top Movers
       const topMovers = topMoversRaw.map((t: any) => ({
@@ -419,30 +455,35 @@ dashboardRouter.get(
       }));
 
       // Parse Raw Aggregations
-      const salesByDay = (salesByDayRaw as any[]).map(r => ({
+      const salesByDay = (salesByDayRaw as any[]).map((r) => ({
         date: r.date,
         count: Number(r.count),
-        revenue: Number(r.revenue)
+        revenue: Number(r.revenue),
       }));
 
       // Sales By Hour (fill gaps)
       const salesByHourMap: Record<number, any> = {};
-      for (let h = 0; h < 24; h++) salesByHourMap[h] = { hour: h, count: 0, revenue: 0 };
-      (salesByHourRaw as any[]).forEach(r => {
-        salesByHourMap[r.hour] = { hour: r.hour, count: Number(r.count), revenue: Number(r.revenue) };
+      for (let h = 0; h < 24; h++)
+        salesByHourMap[h] = { hour: h, count: 0, revenue: 0 };
+      (salesByHourRaw as any[]).forEach((r) => {
+        salesByHourMap[r.hour] = {
+          hour: r.hour,
+          count: Number(r.count),
+          revenue: Number(r.revenue),
+        };
       });
       const salesByHour = Object.values(salesByHourMap);
 
-      const paymentMethods = paymentMethodsAgg.map(p => ({
+      const paymentMethods = paymentMethodsAgg.map((p) => ({
         method: p.paymentMethod || "UNKNOWN",
         count: p._count,
-        revenue: Number(p._sum.totalValue ?? 0)
+        revenue: Number(p._sum.totalValue ?? 0),
       }));
 
-      const categoryBreakdown = (categoryBreakdownRaw as any[]).map(r => ({
+      const categoryBreakdown = (categoryBreakdownRaw as any[]).map((r) => ({
         category: r.category || "Uncategorized",
         qty: Number(r.qty),
-        revenue: Number(r.revenue)
+        revenue: Number(r.revenue),
       }));
 
       const avgOrderValue = Number(salesStats._avg.totalValue ?? 0);
@@ -450,11 +491,13 @@ dashboardRouter.get(
       // We can query sum of qty from sales in window
       const totalSoldQtyAgg = await prisma.saleItem.aggregate({
         where: { sale: { storeId, createdAt: { gte: salesWindowStart } } },
-        _sum: { qty: true }
+        _sum: { qty: true },
       });
       const totalSoldQtyInWindow = Number(totalSoldQtyAgg._sum.qty ?? 0);
-      const avgItemsPerSale = (salesStats._count ?? 0) > 0 ? totalSoldQtyInWindow / salesStats._count : 0;
-
+      const avgItemsPerSale =
+        (salesStats._count ?? 0) > 0
+          ? totalSoldQtyInWindow / salesStats._count
+          : 0;
 
       // Inventory Aging
       const agingBucketsResult: Record<string, number> = {};
@@ -462,12 +505,11 @@ dashboardRouter.get(
       for (const b of agingBuckets) agingBucketsResult[`${b}_days`] = 0;
       agingBucketsResult[">365_days"] = 0;
 
-      (agingBucketsRaw as any[]).forEach(r => {
+      (agingBucketsRaw as any[]).forEach((r) => {
         if (agingBucketsResult[r.bucket] !== undefined) {
           agingBucketsResult[r.bucket] = Number(r.qty);
         }
       });
-
 
       // Expiry Heatmap
       const expiryHeatmap: Record<string, { count: number; qty: number }> = {};
@@ -481,21 +523,19 @@ dashboardRouter.get(
         .map(([month, v]) => ({ month, ...v }))
         .sort((a, b) => a.month.localeCompare(b.month));
 
-
       // Stock Turnover
       // soldQtyTotal / qtyReceivedTotal
-      // soldQtyTotal is total sold EVER? Or in window? 
+      // soldQtyTotal is total sold EVER? Or in window?
       // Original code used `saleItemsSoldAgg` which was grouped by medicine for PAID sales (ever).
       // We need total sold qty all time? Or just fetch aggregations.
       // Let's do a quick aggregate for "all time paid sales qty"
       const totalSoldAllTimeAgg = await prisma.saleItem.aggregate({
         where: { sale: { storeId, paymentStatus: "PAID" } },
-        _sum: { qty: true }
+        _sum: { qty: true },
       });
       const soldQtyTotal = Number(totalSoldAllTimeAgg._sum.qty ?? 0);
       const qtyReceivedTotal = Number(inventorySums._sum.qtyReceived ?? 0) || 1;
       const stockTurnover = soldQtyTotal / qtyReceivedTotal;
-
 
       // recentSalesSummary - map items to use included medicine
       const recentSalesSummary = recentSales.map((s: any) => ({
@@ -505,10 +545,9 @@ dashboardRouter.get(
         paymentStatus: s.paymentStatus,
         items: s.items.map((it: any) => ({
           ...it,
-          medicine: it.medicine // Already included
+          medicine: it.medicine, // Already included
         })),
       }));
-
 
       // Final payload
       return sendSuccess(res, "Dashboard bootstrap data", {
@@ -558,7 +597,7 @@ dashboardRouter.get(
         },
         lists: {
           lowStock: lowStockBatches, // Already includes medicine
-          expiries: expiriesSoon,    // Already includes medicine
+          expiries: expiriesSoon, // Already includes medicine
           recentSales: recentSalesSummary,
           activity,
           suppliers,
@@ -568,15 +607,13 @@ dashboardRouter.get(
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
-
-
 
 /**
  * GET /v1/dashboard/supplier-requests
  * Description: Lists all supplier requests for the current store.
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token> (Role: STORE_OWNER or ADMIN)
  * Body: None
  * Responses:
@@ -601,21 +638,21 @@ dashboardRouter.get(
           createdAt: "desc",
         },
         include: {
-          supplier: true
-        }
+          supplier: true,
+        },
       });
 
       return sendSuccess(res, "Supplier requests retrieved", supplierRequests);
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
  * GET /v1/dashboard/featured-medicine
  * Description: Returns the "best" candidate for forecasting (e.g., low stock + high sales).
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token>
  * Responses:
  *  - 200: { success: true, data: { medicine: {...} } }
@@ -646,7 +683,7 @@ dashboardRouter.get(
         take: 20,
       });
 
-      const topMoverIds = topMoversRaw.map(t => t.medicineId);
+      const topMoverIds = topMoversRaw.map((t) => t.medicineId);
 
       // 2. Get low stock medicines
       const lowStockMeds = await prisma.medicine.findMany({
@@ -654,48 +691,58 @@ dashboardRouter.get(
           storeId,
           isActive: true,
           inventory: {
-            some: { qtyAvailable: { lte: 20 } } // Stricter threshold for "featured"
-          }
+            some: { qtyAvailable: { lte: 20 } }, // Stricter threshold for "featured"
+          },
         },
         include: {
           inventory: {
-            where: { qtyAvailable: { gt: 0 } }
-          }
+            where: { qtyAvailable: { gt: 0 } },
+          },
         },
-        take: 20
+        take: 20,
       });
 
       // 3. Combine and Score
-      const allCandidateIds = Array.from(new Set([...topMoverIds, ...lowStockMeds.map(m => m.id)]));
-      
+      const allCandidateIds = Array.from(
+        new Set([...topMoverIds, ...lowStockMeds.map((m) => m.id)]),
+      );
+
       const candidates = await prisma.medicine.findMany({
         where: { id: { in: allCandidateIds }, isActive: true },
         include: {
           inventory: {
             where: { qtyAvailable: { gt: 0 } },
-            orderBy: { expiryDate: 'asc' }
-          }
-        }
+            orderBy: { expiryDate: "asc" },
+          },
+        },
       });
 
       const dek = dekFromEnv();
-      const scored = candidates.map(m => {
+      const scored = candidates.map((m) => {
         let score = 0;
-        const totalQty = m.inventory.reduce((acc, b) => acc + (b.qtyAvailable || 0), 0);
-        
+        const totalQty = m.inventory.reduce(
+          (acc, b) => acc + (b.qtyAvailable || 0),
+          0,
+        );
+
         // Priority points
         if (totalQty <= 10) score += 10;
         else if (totalQty <= 50) score += 5;
 
         // Sales points
-        const moverData = topMoversRaw.find(t => t.medicineId === m.id);
+        const moverData = topMoversRaw.find((t) => t.medicineId === m.id);
         if (moverData) {
           score += 5; // Is a top mover
           score += Math.min(Number(moverData._sum.qty || 0) / 10, 10); // Volume bonus
         }
 
         // Expiry warning points
-        const hasExpiring = m.inventory.some(b => b.expiryDate && new Date(b.expiryDate) < new Date(Date.now() + 60 * 24 * 60 * 60 * 1000));
+        const hasExpiring = m.inventory.some(
+          (b) =>
+            b.expiryDate &&
+            new Date(b.expiryDate) <
+              new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
+        );
         if (hasExpiring) score += 3;
 
         // Decrypt display name
@@ -706,7 +753,7 @@ dashboardRouter.get(
         } catch (e) {}
 
         // Decrypt batch numbers
-        const decryptedInventory = m.inventory.map(b => {
+        const decryptedInventory = m.inventory.map((b) => {
           let batchNumber = b.batchNumber;
           try {
             if (batchNumber) {
@@ -721,7 +768,7 @@ dashboardRouter.get(
           ...m,
           brandName,
           inventory: decryptedInventory,
-          score
+          score,
         };
       });
 
@@ -730,24 +777,21 @@ dashboardRouter.get(
 
       const featured = scored[0] || null;
 
-      return sendSuccess(res, "Featured medicine found", { medicine: featured });
+      return sendSuccess(res, "Featured medicine found", {
+        medicine: featured,
+      });
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
-
-
-
-
-
 
 // STORE OWNER ACCEPT AND REJECT REQUEST
 
 /**
  * POST /v1/dashboard/:id/accept
  * Description: Accepts a supplier request.
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token> (Role: STORE_OWNER or ADMIN)
  * Body: None
  * Path Params:
@@ -777,34 +821,37 @@ dashboardRouter.post(
       if (reqRow.status !== "PENDING")
         return sendError(res, "Invalid request state (must be PENDING)", 400);
 
-      await prisma.$transaction(async (tx) => {
-        await tx.supplierRequest.update({
-          where: { id },
-          data: { status: "ACCEPTED" },
-        });
-        await tx.supplierStore.upsert({
-          where: {
-            supplierId_storeId: {
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.supplierRequest.update({
+            where: { id },
+            data: { status: "ACCEPTED" },
+          });
+          await tx.supplierStore.upsert({
+            where: {
+              supplierId_storeId: {
+                supplierId: reqRow.supplierId,
+                storeId: store.id,
+              },
+            },
+            create: {
               supplierId: reqRow.supplierId,
               storeId: store.id,
+              linkedAt: new Date(),
             },
-          },
-          create: {
-            supplierId: reqRow.supplierId,
-            storeId: store.id,
-            linkedAt: new Date(),
-          },
-          update: { linkedAt: new Date() },
-        });
-        await tx.activityLog.create({
-          data: {
-            storeId: store.id,
-            userId: user.id,
-            action: "supplier_request_accepted",
-            payload: { requestId: id, supplierId: reqRow.supplierId },
-          },
-        });
-      }, { timeout: 45000 });
+            update: { linkedAt: new Date() },
+          });
+          await tx.activityLog.create({
+            data: {
+              storeId: store.id,
+              userId: user.id,
+              action: "supplier_request_accepted",
+              payload: { requestId: id, supplierId: reqRow.supplierId },
+            },
+          });
+        },
+        { timeout: 45000 },
+      );
 
       // notify supplier (if supplier.userId exists)
       // notify supplier (if supplier.userId exists)
@@ -832,7 +879,6 @@ dashboardRouter.post(
           }
 
           // NOTIFICATION WORKER removed as per requirement
-
         }
       }
 
@@ -840,13 +886,13 @@ dashboardRouter.post(
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
  * POST /v1/dashboard/:id/reject
  * Description: Rejects a supplier request.
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token> (Role: STORE_OWNER or ADMIN)
  * Body: None
  * Path Params:
@@ -912,7 +958,6 @@ dashboardRouter.post(
             }
           }
           // NOTIFICATION WORKER removed as per requirement
-
         }
       }
 
@@ -920,11 +965,8 @@ dashboardRouter.post(
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
-
-
-
 
 /**
  * GET /v1/dashboard/suppliers-directory
@@ -958,8 +1000,8 @@ dashboardRouter.get(
           address: true,
           // include user email for display
           user: {
-            select: { email: true }
-          }
+            select: { email: true },
+          },
         },
         take: 50, // limit for directory
       });
@@ -967,16 +1009,23 @@ dashboardRouter.get(
       // Fetch connections to determine status
       const existingConnections = await prisma.supplierStore.findMany({
         where: { storeId: store.id },
-        select: { supplierId: true }
+        select: { supplierId: true },
       });
-      const connectedSet = new Set(existingConnections.map(c => c.supplierId));
+      const connectedSet = new Set(
+        existingConnections.map((c) => c.supplierId),
+      );
 
       // Fetch pending requests with createdById
       const pendingReqs = await prisma.supplierRequest.findMany({
         where: { storeId: store.id, status: "PENDING" },
-        select: { id: true, supplierId: true, createdById: true, createdAt: true }
+        select: {
+          id: true,
+          supplierId: true,
+          createdById: true,
+          createdAt: true,
+        },
       });
-      const pendingMap = new Map(pendingReqs.map(r => [r.supplierId, r]));
+      const pendingMap = new Map(pendingReqs.map((r) => [r.supplierId, r]));
 
       // Map results with status
       const directory = suppliers.map((s: any) => {
@@ -1008,15 +1057,17 @@ dashboardRouter.get(
           email: s.user?.email || null,
           connectionStatus: status,
           requestId,
-          requestDate
+          requestDate,
         };
       });
 
-      return sendSuccess(res, "Suppliers directory retrieved", { suppliers: directory });
+      return sendSuccess(res, "Suppliers directory retrieved", {
+        suppliers: directory,
+      });
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
@@ -1047,7 +1098,9 @@ dashboardRouter.post(
       const { supplierId, message } = parsed.data;
 
       // Check if supplier exists
-      const supplier = await prisma.supplier.findUnique({ where: { id: supplierId } });
+      const supplier = await prisma.supplier.findUnique({
+        where: { id: supplierId },
+      });
       if (!supplier) return sendError(res, "Supplier not found", 404);
 
       // Check if already connected
@@ -1055,15 +1108,20 @@ dashboardRouter.post(
         where: {
           supplierId_storeId: {
             supplierId,
-            storeId: store.id
-          }
-        }
+            storeId: store.id,
+          },
+        },
       });
-      if (existingConn) return sendError(res, "Already connected to this supplier", 409);
+      if (existingConn)
+        return sendError(res, "Already connected to this supplier", 409);
 
       // Check if pending request exists
       const existing = await prisma.supplierRequest.findFirst({
-        where: { supplierId: parsed.data.supplierId, storeId: store.id, status: "PENDING" },
+        where: {
+          supplierId: parsed.data.supplierId,
+          storeId: store.id,
+          status: "PENDING",
+        },
       });
       if (existing) return sendError(res, "Request already pending", 409);
 
@@ -1073,19 +1131,21 @@ dashboardRouter.post(
           storeId: store.id,
           message: parsed.data.message ?? undefined,
           createdById: user.id,
-          status: "PENDING"
+          status: "PENDING",
         },
       });
 
       // Notify Supplier
       if (supplier.userId) {
-        const supUser = await prisma.user.findUnique({ where: { id: supplier.userId } });
+        const supUser = await prisma.user.findUnique({
+          where: { id: supplier.userId },
+        });
         if (supUser?.email) {
           sendMail({
             to: supUser.email,
             subject: `New Connection Request from ${store.name}`,
-            html: getStoreConnectionRequestEmailTemplate(store.name, message)
-          }).catch(e => console.error("Email failed", e));
+            html: getStoreConnectionRequestEmailTemplate(store.name, message),
+          }).catch((e) => console.error("Email failed", e));
         }
       }
 
@@ -1094,21 +1154,21 @@ dashboardRouter.post(
           storeId: store.id,
           userId: user.id,
           action: "supplier_request_created",
-          payload: { requestId: newReq.id, supplierId }
-        }
+          payload: { requestId: newReq.id, supplierId },
+        },
       });
 
       return sendSuccess(res, "Connection request sent", newReq);
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
  * DELETE /v1/dashboard/suppliers/:supplierId
  * Description: Disconnects the store from a supplier.
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token> (Role: STORE_OWNER or ADMIN)
  * Body: None
  * Responses:
@@ -1133,9 +1193,9 @@ dashboardRouter.delete(
         where: {
           supplierId_storeId: {
             supplierId,
-            storeId: store.id
-          }
-        }
+            storeId: store.id,
+          },
+        },
       });
 
       if (!conn) return sendError(res, "Connection not found", 404);
@@ -1145,24 +1205,24 @@ dashboardRouter.delete(
         where: {
           supplierId_storeId: {
             supplierId,
-            storeId: store.id
-          }
-        }
+            storeId: store.id,
+          },
+        },
       });
 
       await prisma.supplierRequest.deleteMany({
         where: {
           storeId: store.id,
-          supplierId
-        }
-      })
+          supplierId,
+        },
+      });
 
       // Delete ALL requests (Accepted, Pending, etc.) to ensure clean re-discovery
       await prisma.supplierRequest.deleteMany({
         where: {
           supplierId,
-          storeId: store.id
-        }
+          storeId: store.id,
+        },
       });
 
       // Also mark any ACCEPTED requests as... actually keep them as history.
@@ -1181,20 +1241,24 @@ dashboardRouter.delete(
           storeId: store.id,
           userId: user.id,
           action: "supplier_disconnected",
-          payload: { supplierId }
-        }
+          payload: { supplierId },
+        },
       });
 
       // Notify Supplier
-      const supplier = await prisma.supplier.findUnique({ where: { id: supplierId } });
+      const supplier = await prisma.supplier.findUnique({
+        where: { id: supplierId },
+      });
       if (supplier && supplier.userId) {
-        const supUser = await prisma.user.findUnique({ where: { id: supplier.userId } });
+        const supUser = await prisma.user.findUnique({
+          where: { id: supplier.userId },
+        });
         if (supUser?.email) {
           sendMail({
             to: supUser.email,
             subject: `Connection Ended: ${store.name}`,
-            html: getDisconnectionEmailTemplate(store.name)
-          }).catch(e => console.error("Email failed", e));
+            html: getDisconnectionEmailTemplate(store.name),
+          }).catch((e) => console.error("Email failed", e));
         }
       }
 
@@ -1202,7 +1266,7 @@ dashboardRouter.delete(
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
@@ -1221,18 +1285,30 @@ dashboardRouter.post(
       const store = req.store!;
       const user = req.user!;
 
-      const request = await prisma.supplierRequest.findUnique({ where: { id: requestId } });
+      const request = await prisma.supplierRequest.findUnique({
+        where: { id: requestId },
+      });
       if (!request) return sendError(res, "Request not found", 404);
-      if (request.storeId !== store.id) return sendError(res, "Unauthorized request", 403);
-      if (request.status !== "PENDING") return sendError(res, "Request is not pending", 400);
+      if (request.storeId !== store.id)
+        return sendError(res, "Unauthorized request", 403);
+      if (request.status !== "PENDING")
+        return sendError(res, "Request is not pending", 400);
 
       // Verify connection doesn't already exist
       const existingConn = await prisma.supplierStore.findUnique({
-        where: { supplierId_storeId: { supplierId: request.supplierId, storeId: store.id } }
+        where: {
+          supplierId_storeId: {
+            supplierId: request.supplierId,
+            storeId: store.id,
+          },
+        },
       });
       if (existingConn) {
         // just update status if needed
-        await prisma.supplierRequest.update({ where: { id: requestId }, data: { status: "ACCEPTED" } });
+        await prisma.supplierRequest.update({
+          where: { id: requestId },
+          data: { status: "ACCEPTED" },
+        });
         return sendSuccess(res, "Already connected");
       }
 
@@ -1240,7 +1316,7 @@ dashboardRouter.post(
         // Update request
         await tx.supplierRequest.update({
           where: { id: requestId },
-          data: { status: "ACCEPTED" }
+          data: { status: "ACCEPTED" },
         });
 
         // Create connection
@@ -1248,8 +1324,8 @@ dashboardRouter.post(
           data: {
             supplierId: request.supplierId,
             storeId: store.id,
-            linkedAt: new Date()
-          }
+            linkedAt: new Date(),
+          },
         });
 
         // Log Activity
@@ -1258,21 +1334,25 @@ dashboardRouter.post(
             storeId: store.id,
             userId: user.id,
             action: "store_owner_request_accepted",
-            payload: { requestId, supplierId: request.supplierId }
-          }
+            payload: { requestId, supplierId: request.supplierId },
+          },
         });
       });
 
       // Notify Supplier
-      const supplier = await prisma.supplier.findUnique({ where: { id: request.supplierId } });
+      const supplier = await prisma.supplier.findUnique({
+        where: { id: request.supplierId },
+      });
       if (supplier && supplier.userId) {
-        const supUser = await prisma.user.findUnique({ where: { id: supplier.userId } });
+        const supUser = await prisma.user.findUnique({
+          where: { id: supplier.userId },
+        });
         if (supUser?.email) {
           sendMail({
             to: supUser.email,
             subject: `Request Accepted: ${store.name}`,
-            html: getRequestAcceptedEmailTemplate(store.name)
-          }).catch(e => console.error("Email failed", e));
+            html: getRequestAcceptedEmailTemplate(store.name),
+          }).catch((e) => console.error("Email failed", e));
         }
       }
 
@@ -1280,7 +1360,7 @@ dashboardRouter.post(
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
@@ -1299,16 +1379,20 @@ dashboardRouter.post(
       const store = req.store!;
       const user = req.user!;
 
-      const request = await prisma.supplierRequest.findUnique({ where: { id: requestId } });
+      const request = await prisma.supplierRequest.findUnique({
+        where: { id: requestId },
+      });
       if (!request) return sendError(res, "Request not found", 404);
-      if (request.storeId !== store.id) return sendError(res, "Unauthorized request", 403);
+      if (request.storeId !== store.id)
+        return sendError(res, "Unauthorized request", 403);
 
       // Allow rejecting pending
-      if (request.status !== "PENDING") return sendError(res, "Request is not pending", 400);
+      if (request.status !== "PENDING")
+        return sendError(res, "Request is not pending", 400);
 
       await prisma.supplierRequest.update({
         where: { id: requestId },
-        data: { status: "REJECTED" }
+        data: { status: "REJECTED" },
       });
 
       await prisma.activityLog.create({
@@ -1316,20 +1400,24 @@ dashboardRouter.post(
           storeId: store.id,
           userId: user.id,
           action: "store_owner_request_rejected",
-          payload: { requestId, supplierId: request.supplierId }
-        }
+          payload: { requestId, supplierId: request.supplierId },
+        },
       });
 
       // Notify Supplier
-      const supplier = await prisma.supplier.findUnique({ where: { id: request.supplierId } });
+      const supplier = await prisma.supplier.findUnique({
+        where: { id: request.supplierId },
+      });
       if (supplier && supplier.userId) {
-        const supUser = await prisma.user.findUnique({ where: { id: supplier.userId } });
+        const supUser = await prisma.user.findUnique({
+          where: { id: supplier.userId },
+        });
         if (supUser?.email) {
           sendMail({
             to: supUser.email,
             subject: `Request Declined: ${store.name}`,
-            html: getRequestRejectedEmailTemplate(store.name)
-          }).catch(e => console.error("Email failed", e));
+            html: getRequestRejectedEmailTemplate(store.name),
+          }).catch((e) => console.error("Email failed", e));
         }
       }
 
@@ -1337,7 +1425,7 @@ dashboardRouter.post(
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
@@ -1352,8 +1440,8 @@ dashboardRouter.get(
   async (req: RequestWithUser, res: Response, next: NextFunction) => {
     try {
       const store = req.store!;
-      const q = (req.query.q as string || "").toLowerCase();
-      const filter = (req.query.filter as string || "all").toLowerCase();
+      const q = ((req.query.q as string) || "").toLowerCase();
+      const filter = ((req.query.filter as string) || "all").toLowerCase();
       const isReturn = req.query.return === "true";
 
       // Inventory Filter Logic
@@ -1374,8 +1462,8 @@ dashboardRouter.get(
             where: inventoryWhere,
           },
           suppliers: {
-            select: { id: true, name: true, contactName: true }
-          }
+            select: { id: true, name: true, contactName: true },
+          },
         },
       });
 
@@ -1387,94 +1475,112 @@ dashboardRouter.get(
       const startIndex = (page - 1) * limit;
       const endIndex = page * limit;
 
-      const fullResults = medicines.map(m => {
-        let brandName = m.brandName;
-        let genericName = m.genericName;
-        let strength = m.strength;
+      const fullResults = medicines
+        .map((m) => {
+          let brandName = m.brandName;
+          let genericName = m.genericName;
+          let strength = m.strength;
 
-        try {
-          // Decrypt fields
-          const db = decryptCell(m.brandName, dek); if (db) brandName = db;
-          const dg = decryptCell(m.genericName, dek); if (dg) genericName = dg;
-          const ds = decryptCell(m.strength, dek); if (ds) strength = ds;
-        } catch (e) { }
+          try {
+            // Decrypt fields
+            const db = decryptCell(m.brandName, dek);
+            if (db) brandName = db;
+            const dg = decryptCell(m.genericName, dek);
+            if (dg) genericName = dg;
+            const ds = decryptCell(m.strength, dek);
+            if (ds) strength = ds;
+          } catch (e) {}
 
-        // Decrypt batch numbers if needed
-        const decryptedBatches = m.inventory.map(b => {
-             let bn = b.batchNumber;
-             try {
-                 if (bn) {
-                    const decrypted = decryptCell(bn, dek);
-                    if (decrypted) bn = decrypted;
-                 }
-             } catch (e) {}
-             return { ...b, batchNumber: bn };
+          // Decrypt batch numbers if needed
+          const decryptedBatches = m.inventory.map((b) => {
+            let bn = b.batchNumber;
+            try {
+              if (bn) {
+                const decrypted = decryptCell(bn, dek);
+                if (decrypted) bn = decrypted;
+              }
+            } catch (e) {}
+            return { ...b, batchNumber: bn };
+          });
+
+          const totalQty = m.inventory.reduce(
+            (sum, b) => sum + b.qtyAvailable,
+            0,
+          );
+          const expiringSoon = m.inventory.some(
+            (b) =>
+              b.expiryDate &&
+              new Date(b.expiryDate) <
+                new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+          );
+          const isLowStock = totalQty < 50;
+          console.log(decryptedBatches);
+          return {
+            ...m,
+            brandName,
+            genericName,
+            strength,
+            totalQty,
+            expiringSoon,
+            isLowStock,
+            batches: decryptedBatches,
+          };
+        })
+        .filter((m) => {
+          // 1. Status Filter
+          if (filter === "low_stock" && !m.isLowStock) return false;
+          if (filter === "healthy" && m.isLowStock) return false;
+
+          // 2. Search Query Filter
+          if (!q) return true;
+          return (
+            (m.brandName && m.brandName.toLowerCase().includes(q)) ||
+            (m.genericName && m.genericName.toLowerCase().includes(q)) ||
+            (m.sku && m.sku.toLowerCase().includes(q))
+          );
+        })
+        .sort((a, b) => {
+          // Sort Priority: LowStock (2 points) > Expiring (1 point) > Normal (0)
+          // This ensures critical items appear first, but doesn't hide others (mixed result)
+          const scoreA = (a.isLowStock ? 2 : 0) + (a.expiringSoon ? 1 : 0);
+          const scoreB = (b.isLowStock ? 2 : 0) + (b.expiringSoon ? 1 : 0);
+          return scoreB - scoreA;
         });
-
-        const totalQty = m.inventory.reduce((sum, b) => sum + b.qtyAvailable, 0);
-        const expiringSoon = m.inventory.some(b => b.expiryDate && new Date(b.expiryDate) < new Date(Date.now() + 90 * 24 * 60 * 60 * 1000));
-        const isLowStock = totalQty < 50;
-        console.log(decryptedBatches)
-        return {
-          ...m,
-          brandName,
-          genericName,
-          strength,
-          totalQty,
-          expiringSoon,
-          isLowStock,
-          batches: decryptedBatches
-        };
-      }).filter(m => {
-        // 1. Status Filter
-        if (filter === 'low_stock' && !m.isLowStock) return false;
-        if (filter === 'healthy' && m.isLowStock) return false;
-
-        // 2. Search Query Filter
-        if (!q) return true;
-        return (
-          (m.brandName && m.brandName.toLowerCase().includes(q)) ||
-          (m.genericName && m.genericName.toLowerCase().includes(q)) ||
-          (m.sku && m.sku.toLowerCase().includes(q))
-        );
-      }).sort((a, b) => {
-        // Sort Priority: LowStock (2 points) > Expiring (1 point) > Normal (0)
-        // This ensures critical items appear first, but doesn't hide others (mixed result)
-        const scoreA = (a.isLowStock ? 2 : 0) + (a.expiringSoon ? 1 : 0);
-        const scoreB = (b.isLowStock ? 2 : 0) + (b.expiringSoon ? 1 : 0);
-        return scoreB - scoreA;
-      });
 
       // Slice results for pagination (post-processing is required due to custom sort)
       const paginatedResults = fullResults.slice(startIndex, endIndex);
 
-      return sendSuccess(res, "Inventory list for reorder", { 
+      return sendSuccess(res, "Inventory list for reorder", {
         inventory: paginatedResults,
         pagination: {
-            total: fullResults.length,
-            page,
-            limit,
-            totalPages: Math.ceil(fullResults.length / limit)
-        }
+          total: fullResults.length,
+          page,
+          limit,
+          totalPages: Math.ceil(fullResults.length / limit),
+        },
       });
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 const reorderSchema = z.object({
   supplierId: z.string().uuid(),
   type: z.enum(["REORDER", "RETURN"]).optional().default("REORDER"),
-  items: z.array(z.object({
-    medicineId: z.string().uuid(),
-    quantity: z.number().int().positive(),
-    batchNumber: z.string().optional(),
-    inventoryBatchId: z.string().uuid().optional(),
-    purchasePrice: z.number().optional(),
-    mrp: z.number().optional(),
-  })).min(1),
-  note: z.string().optional()
+  items: z
+    .array(
+      z.object({
+        medicineId: z.string().uuid(),
+        quantity: z.number().int().positive(),
+        batchNumber: z.string().optional(),
+        inventoryBatchId: z.string().uuid().optional(),
+        purchasePrice: z.number().optional(),
+        mrp: z.number().optional(),
+      }),
+    )
+    .min(1),
+  note: z.string().optional(),
 });
 
 /**
@@ -1500,26 +1606,28 @@ dashboardRouter.post(
       const { supplierId, items, note } = parsed.data;
 
       // Verify supplier exists
-      const supplier = await prisma.supplier.findUnique({ where: { id: supplierId } });
+      const supplier = await prisma.supplier.findUnique({
+        where: { id: supplierId },
+      });
       if (!supplier) return sendError(res, "Supplier not found", 404);
 
       // Fetch medicine names for the email/message details
-      const medIds = items.map(i => i.medicineId);
+      const medIds = items.map((i) => i.medicineId);
       const meds = await prisma.medicine.findMany({
         where: { id: { in: medIds } },
-        select: { id: true, brandName: true, strength: true }
+        select: { id: true, brandName: true, strength: true },
       });
-      const medMap = new Map(meds.map(m => [m.id, m]));
+      const medMap = new Map(meds.map((m) => [m.id, m]));
 
       // Construct readable message and enhanced items for payload
       let details = "Items:\n";
-      const enhancedItems = items.map(item => {
+      const enhancedItems = items.map((item) => {
         const m = medMap.get(item.medicineId);
-        const name = m ? `${m.brandName} ${m.strength || ''}` : "Unknown Item";
+        const name = m ? `${m.brandName} ${m.strength || ""}` : "Unknown Item";
         details += `- ${name}: ${item.quantity} units\n`;
         return {
           ...item,
-          medicineName: name
+          medicineName: name,
         };
       });
       if (note) details += `\nNote: ${note}`;
@@ -1527,7 +1635,7 @@ dashboardRouter.post(
       const payloadData = {
         items: enhancedItems,
         note: note || "",
-        type: "REORDER"
+        type: "REORDER",
       };
 
       const request = await prisma.supplierRequest.create({
@@ -1537,27 +1645,27 @@ dashboardRouter.post(
           message: JSON.stringify(payloadData),
           payload: payloadData,
           status: "PENDING",
-          createdById: user.id
-        }
+          createdById: user.id,
+        },
       });
-
-
 
       // Notify Supplier
       if (supplier.userId) {
-        const supUser = await prisma.user.findUnique({ where: { id: supplier.userId } });
+        const supUser = await prisma.user.findUnique({
+          where: { id: supplier.userId },
+        });
         if (supUser?.email) {
-             sendMail({
-              to: supUser.email,
-              subject: `New Reorder Request from ${store.name}`,
-              html: getReorderRequestEmailTemplate(
-                supUser.email,
-                store.name,
-                request.id,
-                details,
-                process.env.FRONTEND_URL || "http://localhost:5173"
-              ),
-            }).catch(e => console.error("Email failed", e));
+          sendMail({
+            to: supUser.email,
+            subject: `New Reorder Request from ${store.name}`,
+            html: getReorderRequestEmailTemplate(
+              supUser.email,
+              store.name,
+              request.id,
+              details,
+              process.env.FRONTEND_URL || "http://localhost:5173",
+            ),
+          }).catch((e) => console.error("Email failed", e));
         }
       }
 
@@ -1571,20 +1679,20 @@ dashboardRouter.post(
           storeId: store.id,
           userId: user.id,
           action: "reorder_created",
-          payload: { requestId: request.id, supplierId, itemCount: items.length }
-        }
+          payload: {
+            requestId: request.id,
+            supplierId,
+            itemCount: items.length,
+          },
+        },
       });
 
       return sendSuccess(res, "Reorder request sent successfully", { request });
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
-
-
-
-
 
 /**
  * GET /v1/dashboard/reorder-suggestions
@@ -1594,76 +1702,82 @@ dashboardRouter.get(
   "/reorder-suggestions",
   async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        const { user } = req;
-        if (!user) return sendError(res, "Unauthenticated", 401);
+      const { user } = req;
+      if (!user) return sendError(res, "Unauthenticated", 401);
 
-        const store = req.store;
-        if (!store) return sendError(res, "Store context not found", 404);
+      const store = req.store;
+      if (!store) return sendError(res, "Store context not found", 404);
 
-        // --- REORDER SUGGESTIONS (Low Stock) ---
-        const inventory = await prisma.inventoryBatch.groupBy({
-            by: ['medicineId'],
-            where: { storeId: store.id },
-            _sum: { qtyAvailable: true }
-        });
+      // --- REORDER SUGGESTIONS (Low Stock) ---
+      const inventory = await prisma.inventoryBatch.groupBy({
+        by: ["medicineId"],
+        where: { storeId: store.id },
+        _sum: { qtyAvailable: true },
+      });
 
-        const lowStockThreshold = 15;
-        const lowStockIds = inventory
-        // Fetch ALL Active Medicines
-        const allMedicines = await prisma.medicine.findMany({
-            where: { storeId: store.id, isActive: true },
-            select: { 
-                    id: true, brandName: true, strength: true, genericName: true,
-                    inventory: {
-                        where: { qtyAvailable: { gt: 0 } }, 
-                        orderBy: { createdAt: 'desc' }, 
-                        take: 1
-                    }
-            }
-        });
+      const lowStockThreshold = 15;
+      const lowStockIds = inventory;
+      // Fetch ALL Active Medicines
+      const allMedicines = await prisma.medicine.findMany({
+        where: { storeId: store.id, isActive: true },
+        select: {
+          id: true,
+          brandName: true,
+          strength: true,
+          genericName: true,
+          inventory: {
+            where: { qtyAvailable: { gt: 0 } },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+          },
+        },
+      });
 
-        const currentStockMap = new Map<string, number>();
-        inventory.forEach(i => currentStockMap.set(i.medicineId, i._sum.qtyAvailable || 0));
+      const currentStockMap = new Map<string, number>();
+      inventory.forEach((i) =>
+        currentStockMap.set(i.medicineId, i._sum.qtyAvailable || 0),
+      );
 
-        const dek = dekFromEnv();
-        const suggestions: any[] = [];
+      const dek = dekFromEnv();
+      const suggestions: any[] = [];
 
-        for (const m of allMedicines) {
-             const current = currentStockMap.get(m.id) || 0;
-             if (current < lowStockThreshold) {
-                let brandName = m.brandName;
-                try {
-                    const db = decryptCell(m.brandName, dek);
-                    if (db) brandName = db;
-                } catch (e) { }
+      for (const m of allMedicines) {
+        const current = currentStockMap.get(m.id) || 0;
+        if (current < lowStockThreshold) {
+          let brandName = m.brandName;
+          try {
+            const db = decryptCell(m.brandName, dek);
+            if (db) brandName = db;
+          } catch (e) {}
 
-                const latestBatch = m.inventory?.[0];
-                // If purchase price is missing (no batches ever), default to 0. 
-                // In future, Medicine model should definitely have a default MRP/PurchasePrice field.
-                const purchasePrice = latestBatch?.purchasePrice ? Number(latestBatch.purchasePrice) : 0;
-                const mrp = latestBatch?.mrp ? Number(latestBatch.mrp) : 0;
+          const latestBatch = m.inventory?.[0];
+          // If purchase price is missing (no batches ever), default to 0.
+          // In future, Medicine model should definitely have a default MRP/PurchasePrice field.
+          const purchasePrice = latestBatch?.purchasePrice
+            ? Number(latestBatch.purchasePrice)
+            : 0;
+          const mrp = latestBatch?.mrp ? Number(latestBatch.mrp) : 0;
 
-                suggestions.push({
-                    id: m.id,
-                    brandName,
-                    strength: m.strength,
-                    genericName: m.genericName,
-                    reason: current === 0 ? "Out of Stock" : "Low Stock",
-                    action: "REORDER",
-                    suggestedQty: Math.max(50 - current, 10),
-                    purchasePrice,
-                    mrp
-                });
-             }
+          suggestions.push({
+            id: m.id,
+            brandName,
+            strength: m.strength,
+            genericName: m.genericName,
+            reason: current === 0 ? "Out of Stock" : "Low Stock",
+            action: "REORDER",
+            suggestedQty: Math.max(50 - current, 10),
+            purchasePrice,
+            mrp,
+          });
         }
+      }
 
-        return sendSuccess(res, "Reorder suggestions generated", { suggestions });
+      return sendSuccess(res, "Reorder suggestions generated", { suggestions });
     } catch (err) {
-        next(err);
+      next(err);
     }
-  }
+  },
 );
-
 
 /**
  * POST /v1/dashboard/return
@@ -1678,7 +1792,7 @@ dashboardRouter.post(
   async (req: RequestWithUser, res: Response, next: NextFunction) => {
     try {
       // Reuse reorder schema but enforce type="RETURN" or just ignore type and assume RETURN
-      const parsed = reorderSchema.safeParse({ ...req.body, type: "RETURN" }); 
+      const parsed = reorderSchema.safeParse({ ...req.body, type: "RETURN" });
       if (!parsed.success) {
         // @ts-ignore
         return handleZodError(res, parsed.error);
@@ -1689,129 +1803,166 @@ dashboardRouter.post(
       const { supplierId, items, note } = parsed.data;
 
       // Verify supplier exists
-      const supplier = await prisma.supplier.findUnique({ where: { id: supplierId } });
+      const supplier = await prisma.supplier.findUnique({
+        where: { id: supplierId },
+      });
       if (!supplier) return sendError(res, "Supplier not found", 404);
 
       const dek = dekFromEnv();
 
-      const request = await prisma.$transaction(async (tx) => {
-        const medIds = items.map(i => i.medicineId);
-        const meds = await tx.medicine.findMany({
-          where: { id: { in: medIds }, storeId: store.id },
-          select: { id: true, brandName: true, strength: true }
-        });
-        if (meds.length !== new Set(medIds).size) {
-          throw Object.assign(new Error("One or more medicines do not belong to this store"), { status: 400 });
-        }
-        const medMap = new Map(meds.map(m => [m.id, m]));
-
-        let details = "Items to Return:\n";
-        const enhancedItems = [];
-
-        for (const item of items) {
-          if (!item.inventoryBatchId) {
-            throw Object.assign(new Error("Each return item must include a valid inventory batch"), { status: 400 });
-          }
-
-          const batch = await tx.inventoryBatch.findFirst({
-            where: { id: item.inventoryBatchId, storeId: store.id },
+      const request = await prisma.$transaction(
+        async (tx) => {
+          const medIds = items.map((i) => i.medicineId);
+          const meds = await tx.medicine.findMany({
+            where: { id: { in: medIds }, storeId: store.id },
+            select: { id: true, brandName: true, strength: true },
           });
-          if (!batch) {
-            throw Object.assign(new Error("Unknown or wrong-store inventory batch"), { status: 400 });
+          if (meds.length !== new Set(medIds).size) {
+            throw Object.assign(
+              new Error("One or more medicines do not belong to this store"),
+              { status: 400 },
+            );
           }
-          if (batch.medicineId !== item.medicineId) {
-            throw Object.assign(new Error("Inventory batch does not match the requested medicine"), { status: 400 });
-          }
-          if (batch.qtyAvailable < item.quantity) {
-            throw Object.assign(new Error("Insufficient quantity in the selected batch"), { status: 400 });
+          const medMap = new Map(meds.map((m) => [m.id, m]));
+
+          let details = "Items to Return:\n";
+          const enhancedItems = [];
+
+          for (const item of items) {
+            if (!item.inventoryBatchId) {
+              throw Object.assign(
+                new Error(
+                  "Each return item must include a valid inventory batch",
+                ),
+                { status: 400 },
+              );
+            }
+
+            const batch = await tx.inventoryBatch.findFirst({
+              where: { id: item.inventoryBatchId, storeId: store.id },
+            });
+            if (!batch) {
+              throw Object.assign(
+                new Error("Unknown or wrong-store inventory batch"),
+                { status: 400 },
+              );
+            }
+            if (batch.medicineId !== item.medicineId) {
+              throw Object.assign(
+                new Error(
+                  "Inventory batch does not match the requested medicine",
+                ),
+                { status: 400 },
+              );
+            }
+            if (batch.qtyAvailable < item.quantity) {
+              throw Object.assign(
+                new Error("Insufficient quantity in the selected batch"),
+                { status: 400 },
+              );
+            }
+
+            const updated = await tx.inventoryBatch.updateMany({
+              where: {
+                id: item.inventoryBatchId,
+                storeId: store.id,
+                medicineId: item.medicineId,
+                qtyAvailable: { gte: item.quantity },
+              },
+              data: { qtyAvailable: { decrement: item.quantity } },
+            });
+            if (updated.count !== 1) {
+              throw Object.assign(
+                new Error("Insufficient quantity in the selected batch"),
+                { status: 400 },
+              );
+            }
+
+            const m = medMap.get(item.medicineId);
+            let brandName = m?.brandName || "Unknown Item";
+            if (m) {
+              try {
+                const decrypted = decryptCell(m.brandName, dek);
+                if (decrypted) brandName = decrypted;
+              } catch (e) {}
+            }
+            const name = m
+              ? `${brandName} ${m.strength || ""}`
+              : "Unknown Item";
+            details += `- ${name}: ${item.quantity} units\n`;
+            enhancedItems.push({
+              ...item,
+              medicineName: name,
+            });
           }
 
-          const updated = await tx.inventoryBatch.updateMany({
-            where: {
-              id: item.inventoryBatchId,
+          if (note) details += `\nReason/Note: ${note}`;
+
+          const payloadData = {
+            items: enhancedItems,
+            note: note || "",
+            type: "RETURN",
+          };
+
+          const created = await tx.supplierRequest.create({
+            data: {
               storeId: store.id,
-              medicineId: item.medicineId,
-              qtyAvailable: { gte: item.quantity }
+              supplierId,
+              message: JSON.stringify(payloadData),
+              payload: payloadData,
+              status: "PENDING",
+              createdById: user.id,
             },
-            data: { qtyAvailable: { decrement: item.quantity } }
           });
-          if (updated.count !== 1) {
-            throw Object.assign(new Error("Insufficient quantity in the selected batch"), { status: 400 });
-          }
 
-          const m = medMap.get(item.medicineId);
-          let brandName = m?.brandName || "Unknown Item";
-          if (m) {
-            try {
-              const decrypted = decryptCell(m.brandName, dek);
-              if (decrypted) brandName = decrypted;
-            } catch (e) { }
-          }
-          const name = m ? `${brandName} ${m.strength || ''}` : "Unknown Item";
-          details += `- ${name}: ${item.quantity} units\n`;
-          enhancedItems.push({
-            ...item,
-            medicineName: name
+          await tx.activityLog.create({
+            data: {
+              storeId: store.id,
+              userId: user.id,
+              action: "return_created",
+              payload: {
+                requestId: created.id,
+                supplierId,
+                itemCount: items.length,
+              },
+            },
           });
-        }
 
-        if (note) details += `\nReason/Note: ${note}`;
-
-        const payloadData = {
-          items: enhancedItems,
-          note: note || "",
-          type: "RETURN"
-        };
-
-        const created = await tx.supplierRequest.create({
-          data: {
-            storeId: store.id,
-            supplierId,
-            message: JSON.stringify(payloadData),
-            payload: payloadData,
-            status: "PENDING",
-            createdById: user.id
-          }
-        });
-
-        await tx.activityLog.create({
-          data: {
-            storeId: store.id,
-            userId: user.id,
-            action: "return_created",
-            payload: { requestId: created.id, supplierId, itemCount: items.length }
-          }
-        });
-
-        return { request: created, details };
-      }, { timeout: 45000 });
+          return { request: created, details };
+        },
+        { timeout: 45000 },
+      );
 
       // Notify Supplier
       if (supplier.userId) {
-        const supUser = await prisma.user.findUnique({ where: { id: supplier.userId } });
+        const supUser = await prisma.user.findUnique({
+          where: { id: supplier.userId },
+        });
         if (supUser?.email) {
-             sendMail({
-              to: supUser.email,
-              subject: `Return Request from ${store.name}`,
-              html: getReturnRequestEmailTemplate(
-                supUser.email,
-                store.name,
-                request.request.id,
-                request.details,
-                process.env.FRONTEND_URL || "http://localhost:5173"
-              ),
-            }).catch(e => console.error("Email failed", e));
+          sendMail({
+            to: supUser.email,
+            subject: `Return Request from ${store.name}`,
+            html: getReturnRequestEmailTemplate(
+              supUser.email,
+              store.name,
+              request.request.id,
+              request.details,
+              process.env.FRONTEND_URL || "http://localhost:5173",
+            ),
+          }).catch((e) => console.error("Email failed", e));
         }
       }
 
-      return sendSuccess(res, "Return request sent and inventory updated", { request: request.request });
+      return sendSuccess(res, "Return request sent and inventory updated", {
+        request: request.request,
+      });
     } catch (err: any) {
       if (err?.status && err?.message) {
         return sendError(res, err.message, err.status);
       }
       next(err);
     }
-  }
+  },
 );
 
 /**
@@ -1822,75 +1973,83 @@ dashboardRouter.get(
   "/return-suggestions",
   async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        const { user } = req;
-        if (!user) return sendError(res, "Unauthenticated", 401);
+      const { user } = req;
+      if (!user) return sendError(res, "Unauthenticated", 401);
 
-        const store = req.store;
-        if (!store) return sendError(res, "Store context not found", 404);
+      const store = req.store;
+      if (!store) return sendError(res, "Store context not found", 404);
 
-        const dek = dekFromEnv();
-        const returns: any[] = [];
-        const ninetyDays = new Date();
-        ninetyDays.setDate(ninetyDays.getDate() + 90);
-        
-        // Fetch items that are expired (lte now) OR expiring soon (lte 90 days)
-        // AND have some quantity available to return
-        const expiringBatches = await prisma.inventoryBatch.findMany({
-            where: {
-                storeId: store.id,
-                qtyAvailable: { gt: 0 },
-                expiryDate: { lte: ninetyDays }
+      const dek = dekFromEnv();
+      const returns: any[] = [];
+      const ninetyDays = new Date();
+      ninetyDays.setDate(ninetyDays.getDate() + 90);
+
+      // Fetch items that are expired (lte now) OR expiring soon (lte 90 days)
+      // AND have some quantity available to return
+      const expiringBatches = await prisma.inventoryBatch.findMany({
+        where: {
+          storeId: store.id,
+          qtyAvailable: { gt: 0 },
+          expiryDate: { lte: ninetyDays },
+        },
+        include: {
+          medicine: {
+            select: {
+              id: true,
+              brandName: true,
+              strength: true,
+              genericName: true,
             },
-            include: {
-                medicine: { select: { id: true, brandName: true, strength: true, genericName: true } }
-            },
-            orderBy: { expiryDate: 'asc' }
+          },
+        },
+        orderBy: { expiryDate: "asc" },
+      });
+
+      const processedBatchIds = new Set<string>();
+
+      expiringBatches.forEach((b) => {
+        if (processedBatchIds.has(b.id)) return;
+        processedBatchIds.add(b.id);
+
+        let brandName = b.medicine.brandName;
+        try {
+          const db = decryptCell(b.medicine.brandName, dek);
+          if (db) brandName = db;
+        } catch (e) {}
+
+        let batchNumber = b.batchNumber;
+        try {
+          if (batchNumber) {
+            const d = decryptCell(batchNumber, dek);
+            if (d) batchNumber = d;
+          }
+        } catch (e) {}
+
+        const isExpired = b.expiryDate && new Date(b.expiryDate) <= new Date();
+
+        returns.push({
+          id: b.medicine.id,
+          brandName,
+          strength: b.medicine.strength,
+          genericName: b.medicine.genericName,
+          reason: isExpired ? "Expired" : "Expiring Soon",
+          action: "RETURN",
+          suggestedQty: b.qtyAvailable,
+          batchNumber: batchNumber,
+          inventoryBatchId: b.id,
+          expiryDate: b.expiryDate
+            ? new Date(b.expiryDate).toISOString().split("T")[0]
+            : null,
+          purchasePrice: Number(b.purchasePrice || 0),
         });
+      });
 
-        const processedBatchIds = new Set<string>();
-
-        expiringBatches.forEach(b => {
-            if (processedBatchIds.has(b.id)) return;
-            processedBatchIds.add(b.id);
-
-            let brandName = b.medicine.brandName;
-            try {
-                const db = decryptCell(b.medicine.brandName, dek);
-                if (db) brandName = db;
-            } catch (e) { }
-
-            let batchNumber = b.batchNumber;
-            try {
-                if (batchNumber) {
-                    const d = decryptCell(batchNumber, dek);
-                    if (d) batchNumber = d;
-                }
-            } catch(e) {}
-
-            const isExpired = b.expiryDate && new Date(b.expiryDate) <= new Date();
-
-            returns.push({
-                id: b.medicine.id,
-                brandName,
-                strength: b.medicine.strength,
-                genericName: b.medicine.genericName,
-                reason: isExpired ? "Expired" : "Expiring Soon",
-                action: "RETURN",
-                suggestedQty: b.qtyAvailable,
-                batchNumber: batchNumber,
-                inventoryBatchId: b.id,
-                expiryDate: b.expiryDate ? new Date(b.expiryDate).toISOString().split('T')[0] : null,
-                purchasePrice: Number(b.purchasePrice || 0)
-            });
-        });
-
-        return sendSuccess(res, "Return suggestions generated", { returns });
+      return sendSuccess(res, "Return suggestions generated", { returns });
     } catch (err) {
-        next(err);
+      next(err);
     }
-  }
+  },
 );
-
 
 /**
  * GET /v1/dashboard/medicines/search
@@ -1901,7 +2060,7 @@ dashboardRouter.get(
   "/medicines/search",
   async (req: AuthRequest, res: Response) => {
     try {
-      const q = (req.query.q as string || "").toLowerCase();
+      const q = ((req.query.q as string) || "").toLowerCase();
       const storeId = req.store?.id;
 
       if (!storeId) {
@@ -1918,16 +2077,23 @@ dashboardRouter.get(
         include: {
           inventory: {
             where: { qtyAvailable: { gt: 0 } },
-            select: { id: true, qtyAvailable: true, batchNumber: true, expiryDate: true, purchasePrice: true, mrp: true }
-          }
+            select: {
+              id: true,
+              qtyAvailable: true,
+              batchNumber: true,
+              expiryDate: true,
+              purchasePrice: true,
+              mrp: true,
+            },
+          },
         },
-        orderBy: { createdAt: 'desc' }
+        orderBy: { createdAt: "desc" },
       });
 
       const dek = dekFromEnv();
 
       // 2. Decrypt and enrich ALL medicines with stock total and human-readable names
-      const enrichedMeds = allMedicines.map(med => {
+      const enrichedMeds = allMedicines.map((med) => {
         let brandName = med.brandName;
         let genericName = med.genericName;
         let strength = med.strength;
@@ -1941,13 +2107,13 @@ dashboardRouter.get(
 
           const decryptedStrength = decryptCell(med.strength, dek);
           if (decryptedStrength) strength = decryptedStrength;
-        } catch (e) { }
+        } catch (e) {}
 
         // Consolidate inventory
         const decryptedInventoryMap = new Map();
         let totalStock = 0;
 
-        med.inventory.forEach(inv => {
+        med.inventory.forEach((inv) => {
           totalStock += inv.qtyAvailable;
           let bn = inv.batchNumber;
           try {
@@ -1955,9 +2121,9 @@ dashboardRouter.get(
               const d = decryptCell(bn, dek);
               if (d) bn = d;
             }
-          } catch (e) { }
+          } catch (e) {}
 
-          const key = bn || 'UnknownBatch';
+          const key = bn || "UnknownBatch";
           if (decryptedInventoryMap.has(key)) {
             const existing = decryptedInventoryMap.get(key);
             existing.qtyAvailable += inv.qtyAvailable;
@@ -1966,18 +2132,18 @@ dashboardRouter.get(
           }
         });
 
-        return { 
-          ...med, 
-          brandName, 
-          genericName, 
-          strength, 
+        return {
+          ...med,
+          brandName,
+          genericName,
+          strength,
           totalStock,
-          inventory: Array.from(decryptedInventoryMap.values()) 
+          inventory: Array.from(decryptedInventoryMap.values()),
         };
       });
 
       // 3. Filter matched medicines based on query
-      const matchedMedicines = enrichedMeds.filter(med => {
+      const matchedMedicines = enrichedMeds.filter((med) => {
         if (!q) return true;
         return (
           (med.brandName && med.brandName.toLowerCase().includes(q)) ||
@@ -1987,21 +2153,24 @@ dashboardRouter.get(
       });
 
       // 4. For out-of-stock items, find substitutes (Same Generic, Stock > 0)
-      const finalResult = matchedMedicines.map(med => {
+      const finalResult = matchedMedicines.map((med) => {
         if (med.totalStock > 0) return { ...med, substitutes: [] };
 
         // Find subs from the full list
-        const substitutes = enrichedMeds.filter(sub => 
-          sub.id !== med.id && 
-          sub.totalStock > 0 &&
-          sub.genericName && 
-          med.genericName &&
-          sub.genericName.toLowerCase() === med.genericName.toLowerCase()
-        ).map(sub => ({
-          ...sub,
-          available_units: sub.totalStock,
-          price: sub.inventory.length > 0 ? sub.inventory[0].mrp : 0
-        }));
+        const substitutes = enrichedMeds
+          .filter(
+            (sub) =>
+              sub.id !== med.id &&
+              sub.totalStock > 0 &&
+              sub.genericName &&
+              med.genericName &&
+              sub.genericName.toLowerCase() === med.genericName.toLowerCase(),
+          )
+          .map((sub) => ({
+            ...sub,
+            available_units: sub.totalStock,
+            price: sub.inventory.length > 0 ? sub.inventory[0].mrp : 0,
+          }));
 
         return { ...med, substitutes };
       });
@@ -2010,9 +2179,8 @@ dashboardRouter.get(
     } catch (error) {
       handlePrismaError(res, error);
     }
-  }
+  },
 );
-
 
 /* ----------------------------------------
    SALES CHECKOUT (FIXED TRANSACTION)
@@ -2062,94 +2230,102 @@ dashboardRouter.post(
 
           // 2. Planning Phase: Check stock and calculate costs
           for (const [medicineId, qty] of aggregates.entries()) {
-             const medicine = await tx.medicine.findFirst({
-               where: { id: medicineId, storeId: req.store.id },
-               include: {
-                 inventory: {
-                   where: {
-                     storeId: req.store.id,
-                     qtyAvailable: { gt: 0 },
-                     OR: [
-                       { expiryDate: null },
-                       { expiryDate: { gt: new Date() } },
-                     ],
-                   },
-                   orderBy: { expiryDate: 'asc' }
-                 }
-               }
-             });
+            const medicine = await tx.medicine.findFirst({
+              where: { id: medicineId, storeId: req.store.id },
+              include: {
+                inventory: {
+                  where: {
+                    storeId: req.store.id,
+                    qtyAvailable: { gt: 0 },
+                    OR: [
+                      { expiryDate: null },
+                      { expiryDate: { gt: new Date() } },
+                    ],
+                  },
+                  orderBy: { expiryDate: "asc" },
+                },
+              },
+            });
 
-             if (!medicine) {
-               throw new Error(`Medicine not found: ${medicineId}`);
-             }
+            if (!medicine) {
+              throw new Error(`Medicine not found: ${medicineId}`);
+            }
 
-             // Decrypt fields
-             let brandName = medicine.brandName;
-             let strength = medicine.strength;
-             let uom = medicine.uom;
+            // Decrypt fields
+            let brandName = medicine.brandName;
+            let strength = medicine.strength;
+            let uom = medicine.uom;
 
-             try {
-                const db = decryptCell(medicine.brandName, dek); if (db) brandName = db;
-                const ds = decryptCell(medicine.strength, dek); if (ds) strength = ds;
-                const du = decryptCell(medicine.uom, dek); if (du) uom = du;
-             } catch (e) {}
+            try {
+              const db = decryptCell(medicine.brandName, dek);
+              if (db) brandName = db;
+              const ds = decryptCell(medicine.strength, dek);
+              if (ds) strength = ds;
+              const du = decryptCell(medicine.uom, dek);
+              if (du) uom = du;
+            } catch (e) {}
 
-             // Check Total Stock for this medicine
-             const availableBatches = medicine.inventory;
-             const totalStock = availableBatches.reduce((acc, b) => acc + b.qtyAvailable, 0);
+            // Check Total Stock for this medicine
+            const availableBatches = medicine.inventory;
+            const totalStock = availableBatches.reduce(
+              (acc, b) => acc + b.qtyAvailable,
+              0,
+            );
 
-             if (totalStock < qty) {
-               throw new Error(`Insufficient stock for ${brandName}. Requested: ${qty}, Available: ${totalStock}`);
-             }
+            if (totalStock < qty) {
+              throw new Error(
+                `Insufficient stock for ${brandName}. Requested: ${qty}, Available: ${totalStock}`,
+              );
+            }
 
-             // Plan Deductions & Calculate Cost (Precise FIFO Costing)
-             let qtyRemaining = qty;
-             let accumulatedCost = 0;
-             const batchDeductions = [];
+            // Plan Deductions & Calculate Cost (Precise FIFO Costing)
+            let qtyRemaining = qty;
+            let accumulatedCost = 0;
+            const batchDeductions = [];
 
-             for (const batch of availableBatches) {
-               if (qtyRemaining <= 0) break;
-               const deduct = Math.min(batch.qtyAvailable, qtyRemaining);
-               const batchPrice = batch.mrp ? Number(batch.mrp) : 0;
-               
-               accumulatedCost += (deduct * batchPrice);
+            for (const batch of availableBatches) {
+              if (qtyRemaining <= 0) break;
+              const deduct = Math.min(batch.qtyAvailable, qtyRemaining);
+              const batchPrice = batch.mrp ? Number(batch.mrp) : 0;
 
-               batchDeductions.push({ 
-                 batchId: batch.id, 
-                 amount: deduct 
-               });
-               qtyRemaining -= deduct;
-             }
+              accumulatedCost += deduct * batchPrice;
 
-             // Final line calculations
-             const lineTotal = accumulatedCost;
-             const unitPrice = qty > 0 ? (lineTotal / qty) : 0; // Weighted Average Unit Price
-             
-             subtotal += lineTotal;
+              batchDeductions.push({
+                batchId: batch.id,
+                amount: deduct,
+              });
+              qtyRemaining -= deduct;
+            }
 
-             // Store Plan
-             plans.push({
-               medicineId,
-               batchDeductions
-             });
+            // Final line calculations
+            const lineTotal = accumulatedCost;
+            const unitPrice = qty > 0 ? lineTotal / qty : 0; // Weighted Average Unit Price
 
-             // Prepare SaleItem Payload
-             saleItemsPayload.push({
-               medicineId,
-               qty,
-               unitPrice,
-               lineTotal
-             });
+            subtotal += lineTotal;
 
-             // Prepare Receipt Item
-             receiptItems.push({
-               name: brandName,
-               strength,
-               uom,
-               qty,
-               price: unitPrice,
-               total: lineTotal
-             });
+            // Store Plan
+            plans.push({
+              medicineId,
+              batchDeductions,
+            });
+
+            // Prepare SaleItem Payload
+            saleItemsPayload.push({
+              medicineId,
+              qty,
+              unitPrice,
+              lineTotal,
+            });
+
+            // Prepare Receipt Item
+            receiptItems.push({
+              name: brandName,
+              strength,
+              uom,
+              qty,
+              price: unitPrice,
+              total: lineTotal,
+            });
           }
 
           // 3. Execution Phase: Create Sale
@@ -2160,55 +2336,59 @@ dashboardRouter.post(
               subtotal,
               totalValue: subtotal,
               paymentMethod: paymentMethod === "ONLINE" ? "UPI" : "CASH",
-              paymentStatus: paymentMethod === 'ONLINE' ? "PENDING" : "PAID",
+              paymentStatus: paymentMethod === "ONLINE" ? "PENDING" : "PAID",
               items: {
-                create: saleItemsPayload
-              }
+                create: saleItemsPayload,
+              },
             },
             include: {
               items: true, // we need IDs of created items
               store: true,
-              createdBy: true
-            }
+              createdBy: true,
+            },
           });
 
           // 4. Execution Phase: Apply Deductions & Link Movements
           for (const createdItem of sale.items) {
-             const plan = plans.find(p => p.medicineId === createdItem.medicineId);
-             if (!plan) continue; // Should not happen
+            const plan = plans.find(
+              (p) => p.medicineId === createdItem.medicineId,
+            );
+            if (!plan) continue; // Should not happen
 
-             for (const deduction of plan.batchDeductions) {
-               // Update Batch
-               // Guarded decrement: fails if a concurrent sale already took the stock
-               const updated = await tx.inventoryBatch.updateMany({
-                 where: {
-                   id: deduction.batchId,
-                   storeId: req.store.id,
-                   qtyAvailable: { gte: deduction.amount },
-                   OR: [
-                     { expiryDate: null },
-                     { expiryDate: { gt: new Date() } },
-                   ],
-                 },
-                 data: { qtyAvailable: { decrement: deduction.amount } }
-               });
-               if (updated.count !== 1) {
-                 throw new Error("Insufficient stock: inventory changed during checkout, please retry");
-               }
+            for (const deduction of plan.batchDeductions) {
+              // Update Batch
+              // Guarded decrement: fails if a concurrent sale already took the stock
+              const updated = await tx.inventoryBatch.updateMany({
+                where: {
+                  id: deduction.batchId,
+                  storeId: req.store.id,
+                  qtyAvailable: { gte: deduction.amount },
+                  OR: [
+                    { expiryDate: null },
+                    { expiryDate: { gt: new Date() } },
+                  ],
+                },
+                data: { qtyAvailable: { decrement: deduction.amount } },
+              });
+              if (updated.count !== 1) {
+                throw new Error(
+                  "Insufficient stock: inventory changed during checkout, please retry",
+                );
+              }
 
-               // Log Movement (Linked!)
-               await tx.stockMovement.create({
-                 data: {
-                   storeId: req.store.id,
-                   inventoryId: deduction.batchId,
-                   medicineId: createdItem.medicineId,
-                   delta: -deduction.amount,
-                   reason: "SALE",
-                   performedById: req.user?.id,
-                   saleItemId: createdItem.id // Critical Link
-                 }
-               });
-             }
+              // Log Movement (Linked!)
+              await tx.stockMovement.create({
+                data: {
+                  storeId: req.store.id,
+                  inventoryId: deduction.batchId,
+                  medicineId: createdItem.medicineId,
+                  delta: -deduction.amount,
+                  reason: "SALE",
+                  performedById: req.user?.id,
+                  saleItemId: createdItem.id, // Critical Link
+                },
+              });
+            }
           }
 
           // 5. Create Receipt Record (Only if PAID or if we want it for pending too)
@@ -2218,40 +2398,39 @@ dashboardRouter.post(
             date: sale.createdAt,
             saleId: sale.id,
             total: sale.totalValue,
-            items: receiptItems
+            items: receiptItems,
           };
 
           await tx.receipt.create({
             data: {
               saleId: sale.id,
               data: receiptData,
-              receiptNo
-            }
+              receiptNo,
+            },
           });
-
 
           return { sale, receiptNo, receiptItems };
         },
-        { timeout: 45000 }
+        { timeout: 45000 },
       ); // end transaction
 
       // If Online Payment, return Sale ID, Total, and PayU initiation data
-      if (paymentMethod === 'ONLINE') {
+      if (paymentMethod === "ONLINE") {
         const paymentParams = payuService.createPaymentRequest({
           amount: Number(result.sale.totalValue),
           email: req.user?.email || "",
           name: req.user?.username || "",
           phone: req.user?.phone || "",
-          orderId: result.sale.id
+          orderId: result.sale.id,
         });
 
-        return sendSuccess(res, "Sale initiated. Redirecting to payment...", { 
-            saleId: result.sale.id, 
-            total: result.sale.totalValue,
-            email: req.user?.email,
-            name: req.user?.username,
-            phone: req.user?.phone || "",
-            payuData: paymentParams
+        return sendSuccess(res, "Sale initiated. Redirecting to payment...", {
+          saleId: result.sale.id,
+          total: result.sale.totalValue,
+          email: req.user?.email,
+          name: req.user?.username,
+          phone: req.user?.phone || "",
+          payuData: paymentParams,
         });
       }
 
@@ -2259,25 +2438,27 @@ dashboardRouter.post(
       const { sale, receiptNo, receiptItems } = result;
       const doc = new PDFDocument({ margin: 50 });
 
-      res.setHeader('x-sale-id', sale.id);
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename=receipt-${sale.id}.pdf`);
+      res.setHeader("x-sale-id", sale.id);
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename=receipt-${sale.id}.pdf`,
+      );
 
       doc.pipe(res);
 
       await generateReceiptPDF(doc, sale, receiptNo, req.store, receiptItems);
-
     } catch (error: any) {
       if (!res.headersSent) {
-         if (error.message && error.message.includes("Insufficient stock")) {
-             return sendError(res, error.message, 400); 
-         }
-         handlePrismaError(res, error);
+        if (error.message && error.message.includes("Insufficient stock")) {
+          return sendError(res, error.message, 400);
+        }
+        handlePrismaError(res, error);
       } else {
         console.error("Error after headers sent:", error);
       }
     }
-  }
+  },
 );
 
 /* -----------------------
@@ -2286,198 +2467,224 @@ dashboardRouter.post(
 /*
  * GET /v1/dashboard/receipts
  * Description: Retrieves all receipts for the store.
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token> (Role: STORE_OWNER, Store Context)
  * Body: None
  * Responses:
  *  - 200: { success: true, data: { receipts: [...] } }
  *  - 500: Internal server error
-*/
-dashboardRouter.get("/receipts", requireRole("STORE_OWNER"), async (req: any, res) => {
-  try {
-    const receipts = await prisma.receipt.findMany({
-      where: {
-        sale: {
-          storeId: req.store.id
-        }
-      },
-      orderBy: {
-        createdAt: "desc"
-      },
-      include: {
-        sale: {
-          select: {
-            totalValue: true,
-            createdAt: true,
-            items: {
-              include: {
-                medicine: true
-              }
-            }
-          }
-        }
-      }
-    });
+ */
+dashboardRouter.get(
+  "/receipts",
+  requireRole("STORE_OWNER"),
+  async (req: any, res) => {
+    try {
+      const receipts = await prisma.receipt.findMany({
+        where: {
+          sale: {
+            storeId: req.store.id,
+          },
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+        include: {
+          sale: {
+            select: {
+              totalValue: true,
+              createdAt: true,
+              items: {
+                include: {
+                  medicine: true,
+                },
+              },
+            },
+          },
+        },
+      });
 
-    // Map data if necessary to match frontend expectations, or send raw
-    return sendSuccess(res, "Receipts retrieved", { receipts });
-  } catch (err) {
-    return sendInternalError(res, err, "Failed to retrieve receipts");
-  }
-});
-
-
+      // Map data if necessary to match frontend expectations, or send raw
+      return sendSuccess(res, "Receipts retrieved", { receipts });
+    } catch (err) {
+      return sendInternalError(res, err, "Failed to retrieve receipts");
+    }
+  },
+);
 
 /* -----------------------
    Dashboard - GET /v1/dashboard/receipts/:id/pdf
 */
-dashboardRouter.get("/receipts/:id/pdf", requireRole("STORE_OWNER"), async (req: any, res) => {
-  try {
-    const { id } = req.params;
+dashboardRouter.get(
+  "/receipts/:id/pdf",
+  requireRole("STORE_OWNER"),
+  async (req: any, res) => {
+    try {
+      const { id } = req.params;
 
-    const receipt = await prisma.receipt.findFirst({
-      where: {
-        OR: [
-          { id },
-          { saleId: id }
-        ],
-        sale: {
-          storeId: req.store.id
-        }
-      },
-      include: {
-        sale: {
-          include: {
-            items: {
-              include: {
-                medicine: true
-              }
+      const receipt = await prisma.receipt.findFirst({
+        where: {
+          OR: [{ id }, { saleId: id }],
+          sale: {
+            storeId: req.store.id,
+          },
+        },
+        include: {
+          sale: {
+            include: {
+              items: {
+                include: {
+                  medicine: true,
+                },
+              },
+              createdBy: true,
+              store: true,
             },
-            createdBy: true,
-            store: true
-          }
-        }
+          },
+        },
+      });
+
+      if (!receipt) {
+        return sendError(res, "Receipt not found", 404);
       }
-    });
 
-    if (!receipt) {
-      return sendError(res, "Receipt not found", 404);
+      const sale = receipt.sale;
+      if (!sale) {
+        return sendError(res, "Associated sale data missing", 404);
+      }
+
+      const doc = new PDFDocument({ margin: 50 });
+
+      // Set headers for download
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename=receipt-${receipt.receiptNo || "download"}.pdf`,
+      );
+
+      doc.pipe(res);
+
+      const receiptData = receipt.data as any;
+      const items = receiptData?.items || [];
+
+      await generateReceiptPDF(
+        doc,
+        sale,
+        receipt.receiptNo || "N/A",
+        sale.store,
+        items,
+      );
+    } catch (err) {
+      if (!res.headersSent) {
+        return sendInternalError(res, err, "Failed to generate receipt PDF");
+      } else {
+        console.error("Error generating PDF after headers sent", err);
+      }
     }
-
-    const sale = receipt.sale;
-    if (!sale) {
-      return sendError(res, "Associated sale data missing", 404);
-    }
-
-    const doc = new PDFDocument({ margin: 50 });
-    
-    // Set headers for download
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename=receipt-${receipt.receiptNo || "download"}.pdf`);
-
-    doc.pipe(res);
-
-    const receiptData = receipt.data as any;
-    const items = receiptData?.items || [];
-
-    await generateReceiptPDF(doc, sale, receipt.receiptNo || "N/A", sale.store, items);
-
-  } catch (err) {
-    if (!res.headersSent) {
-         return sendInternalError(res, err, "Failed to generate receipt PDF");
-    } else {
-         console.error("Error generating PDF after headers sent", err);
-    }
-  }
-});
+  },
+);
 
 /* -----------------------
    Dashboard - POST /v1/dashboard/receipts/:id/email
 */
-dashboardRouter.post("/receipts/:id/email", requireRole("STORE_OWNER"), async (req: any, res) => {
-  try {
-    const { id } = req.params;
-    const { email } = req.body;
+dashboardRouter.post(
+  "/receipts/:id/email",
+  requireRole("STORE_OWNER"),
+  async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { email } = req.body;
 
-    if (!email) {
-      return sendError(res, "Email address is required", 400);
-    }
-
-    const receipt = await prisma.receipt.findFirst({
-      where: {
-        OR: [
-          { id },
-          { saleId: id }
-        ],
-        sale: {
-          storeId: req.store.id
-        }
-      },
-      include: {
-        sale: {
-          include: {
-            items: {
-              include: {
-                medicine: true
-              }
-            },
-            createdBy: true,
-            store: true
-          }
-        }
+      if (!email) {
+        return sendError(res, "Email address is required", 400);
       }
-    });
 
-    if (!receipt) {
-      return sendError(res, "Receipt not found", 404);
-    }
-
-    const sale = receipt.sale;
-    if (!sale) {
-      return sendError(res, "Associated sale data missing", 404);
-    }
-
-    const doc = new PDFDocument({ margin: 50 });
-    const buffers: Buffer[] = [];
-    doc.on('data', buffers.push.bind(buffers));
-    doc.on('end', async () => {
-      const pdfBuffer = Buffer.concat(buffers);
-
-      try {
-        const total = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(Number(sale.totalValue));
-        
-        await sendMail({
-          to: email,
-          subject: `Your Receipt from ${sale.store.name}`,
-          html: getCustomerReceiptEmailTemplate(sale.store.name, receipt.receiptNo || "N/A", total),
-          attachments: [
-            {
-              filename: `receipt-${receipt.receiptNo || id}.pdf`,
-              content: pdfBuffer,
-              contentType: 'application/pdf',
+      const receipt = await prisma.receipt.findFirst({
+        where: {
+          OR: [{ id }, { saleId: id }],
+          sale: {
+            storeId: req.store.id,
+          },
+        },
+        include: {
+          sale: {
+            include: {
+              items: {
+                include: {
+                  medicine: true,
+                },
+              },
+              createdBy: true,
+              store: true,
             },
-          ],
-        });
+          },
+        },
+      });
 
-        return sendSuccess(res, "Receipt email sent successfully");
-      } catch (emailError) {
-        console.error("Failed to send receipt email:", emailError);
-        return sendInternalError(res, emailError, "Failed to send receipt email");
+      if (!receipt) {
+        return sendError(res, "Receipt not found", 404);
       }
-    });
 
-    // generateReceiptPDF should write to the doc and call doc.end() internally or be awaited
-    // For this to work, generateReceiptPDF should not pipe to 'res' directly, but just write to 'doc'
-    await generateReceiptPDF(doc, sale, receipt.receiptNo || sale.id.slice(0, 8), sale.store);
-  } catch (err) {
-    return sendInternalError(res, err, "Failed to process receipt email request");
-  }
-});
+      const sale = receipt.sale;
+      if (!sale) {
+        return sendError(res, "Associated sale data missing", 404);
+      }
 
+      const doc = new PDFDocument({ margin: 50 });
+      const buffers: Buffer[] = [];
+      doc.on("data", buffers.push.bind(buffers));
+      doc.on("end", async () => {
+        const pdfBuffer = Buffer.concat(buffers);
 
+        try {
+          const total = new Intl.NumberFormat("en-IN", {
+            style: "currency",
+            currency: "INR",
+          }).format(Number(sale.totalValue));
 
+          await sendMail({
+            to: email,
+            subject: `Your Receipt from ${sale.store.name}`,
+            html: getCustomerReceiptEmailTemplate(
+              sale.store.name,
+              receipt.receiptNo || "N/A",
+              total,
+            ),
+            attachments: [
+              {
+                filename: `receipt-${receipt.receiptNo || id}.pdf`,
+                content: pdfBuffer,
+                contentType: "application/pdf",
+              },
+            ],
+          });
 
+          return sendSuccess(res, "Receipt email sent successfully");
+        } catch (emailError) {
+          console.error("Failed to send receipt email:", emailError);
+          return sendInternalError(
+            res,
+            emailError,
+            "Failed to send receipt email",
+          );
+        }
+      });
 
-
+      // generateReceiptPDF should write to the doc and call doc.end() internally or be awaited
+      // For this to work, generateReceiptPDF should not pipe to 'res' directly, but just write to 'doc'
+      await generateReceiptPDF(
+        doc,
+        sale,
+        receipt.receiptNo || sale.id.slice(0, 8),
+        sale.store,
+      );
+    } catch (err) {
+      return sendInternalError(
+        res,
+        err,
+        "Failed to process receipt email request",
+      );
+    }
+  },
+);
 
 export default dashboardRouter;

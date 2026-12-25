@@ -26,7 +26,7 @@ export type RequestWithUser = Request & {
 export async function storeContext(
   req: RequestWithUser,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) {
   try {
     const userId = req.user?.id;
@@ -58,7 +58,10 @@ export async function storeContext(
       const requestedStoreId = Array.isArray(headerStoreId)
         ? headerStoreId[0]
         : headerStoreId;
-      if (typeof requestedStoreId !== "string" || requestedStoreId.trim() === "") {
+      if (
+        typeof requestedStoreId !== "string" ||
+        requestedStoreId.trim() === ""
+      ) {
         return res.status(403).json({ error: "invalid_store" });
       }
 
@@ -87,7 +90,10 @@ export async function storeContext(
 
     // no store assigned -> user must create one -- UNLESS they are a SUPPLIER/SUPERADMIN
     if (!link) {
-      if (req.user?.globalRole === "SUPPLIER" || req.user?.globalRole === "SUPERADMIN") {
+      if (
+        req.user?.globalRole === "SUPPLIER" ||
+        req.user?.globalRole === "SUPERADMIN"
+      ) {
         req.store = null;
         req.userStoreRoles = [];
         return next(); // allow proceed without store
@@ -116,7 +122,7 @@ export async function storeContext(
 export function requireStore(
   req: RequestWithUser,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) {
   if (!req.store) {
     return res.status(403).json({

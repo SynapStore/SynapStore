@@ -9,7 +9,6 @@ import KeyFeatures from "../components/landingpage/KeyFeatures";
 import { motion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 
-
 import { useNavigate } from "react-router-dom";
 
 const LandingPage: React.FC = () => {
@@ -23,7 +22,7 @@ const LandingPage: React.FC = () => {
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 100,
     damping: 30,
-    restDelta: 0.001
+    restDelta: 0.001,
   });
 
   React.useEffect(() => {
@@ -31,7 +30,8 @@ const LandingPage: React.FC = () => {
       const diff = latest - lastYRef.current;
       setScrolled(latest > 20); // Update background visibility based on scroll position
 
-      if (Math.abs(diff) > 5) { // Small threshold to avoid jitter
+      if (Math.abs(diff) > 5) {
+        // Small threshold to avoid jitter
         if (latest < 50) {
           setIsHidden(false); // Always show at top
         } else if (diff > 0) {
@@ -46,7 +46,6 @@ const LandingPage: React.FC = () => {
 
   return (
     <div className="relative min-h-screen w-full bg-slate-50 selection:bg-black selection:text-white font-sans">
-
       {/* Scroll Progress Bar */}
       <motion.div
         className="fixed top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400 origin-left z-[60]"
@@ -58,10 +57,11 @@ const LandingPage: React.FC = () => {
         initial={{ y: 0 }}
         animate={{ y: isHidden ? -100 : 0 }}
         transition={{ duration: 0.3, ease: "easeInOut" }}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-in-out ${scrolled
-          ? "bg-white/10 backdrop-blur-md border-b border-white/10 shadow-sm"
-          : "bg-transparent border-transparent"
-          }`}
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-in-out ${
+          scrolled
+            ? "bg-white/10 backdrop-blur-md border-b border-white/10 shadow-sm"
+            : "bg-transparent border-transparent"
+        }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           {/* Logo */}
@@ -73,8 +73,6 @@ const LandingPage: React.FC = () => {
               SynapStore
             </span>
           </div>
-
-
 
           {/* CTA Button & Mobile Menu Toggle */}
           <div className="flex items-center gap-4">
@@ -93,8 +91,6 @@ const LandingPage: React.FC = () => {
         </div>
       </motion.nav>
 
-
-
       <main className="relative z-10 w-full">
         <HeroSection />
 
@@ -111,7 +107,7 @@ const LandingPage: React.FC = () => {
 
         <Footer />
       </main>
-    </div >
+    </div>
   );
 };
 

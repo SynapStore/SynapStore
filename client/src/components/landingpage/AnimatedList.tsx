@@ -101,8 +101,19 @@ const receiptItems = [
 
 // --- Components ---
 
-const Card = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <div className={cn("relative overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-xl", className)}>
+const Card = ({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) => (
+  <div
+    className={cn(
+      "relative overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-xl",
+      className,
+    )}
+  >
     <div className="absolute inset-0 bg-gradient-to-br from-white via-slate-50 to-slate-100 opacity-50" />
     <div className="relative z-10 h-full p-6">{children}</div>
   </div>
@@ -152,15 +163,23 @@ const ExcelUploadCard = () => {
               <div
                 className={cn(
                   "w-8 h-8 rounded-full flex items-center justify-center transition-colors duration-300",
-                  isDone ? "bg-black text-white" : isActive ? "bg-black text-emerald-600" : "bg-slate-100 text-slate-400"
+                  isDone
+                    ? "bg-black text-white"
+                    : isActive
+                      ? "bg-black text-emerald-600"
+                      : "bg-slate-100 text-slate-400",
                 )}
               >
-                {isDone ? <Check className="w-4 h-4" /> : <s.icon className="w-4 h-4" />}
+                {isDone ? (
+                  <Check className="w-4 h-4" />
+                ) : (
+                  <s.icon className="w-4 h-4" />
+                )}
               </div>
               <span
                 className={cn(
                   "text-sm font-medium transition-colors duration-300",
-                  isActive || isDone ? "text-slate-800" : "text-slate-400"
+                  isActive || isDone ? "text-slate-800" : "text-slate-400",
                 )}
               >
                 {s.label}
@@ -191,15 +210,16 @@ const NotificationCard = () => {
   const [items, setItems] = useState(() =>
     notifications.slice(0, 4).map((item, i) => ({
       ...item,
-      uniqueId: `${item.name}-${i}-${Date.now()}`
-    }))
+      uniqueId: `${item.name}-${i}-${Date.now()}`,
+    })),
   );
 
   useEffect(() => {
     const interval = setInterval(() => {
       setItems((prev) => {
         const next = [...prev];
-        const newNotification = notifications[Math.floor(Math.random() * notifications.length)];
+        const newNotification =
+          notifications[Math.floor(Math.random() * notifications.length)];
         const uniqueKey = `${newNotification.name}-${Date.now()}`;
 
         // Remove first, add new to end to simulate stream
@@ -239,17 +259,23 @@ const NotificationCard = () => {
                 className={cn(
                   "w-10 h-10 rounded-full flex items-center justify-center shrink-0",
                   item.color,
-                  "text-white"
+                  "text-white",
                 )}
               >
                 <item.icon className="w-5 h-5" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-center mb-1">
-                  <span className="font-semibold text-slate-900 text-sm">{item.name}</span>
-                  <span className="text-[10px] text-slate-400">{item.time}</span>
+                  <span className="font-semibold text-slate-900 text-sm">
+                    {item.name}
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    {item.time}
+                  </span>
                 </div>
-                <p className="text-xs text-slate-500 leading-snug truncate">{item.description}</p>
+                <p className="text-xs text-slate-500 leading-snug truncate">
+                  {item.description}
+                </p>
               </div>
             </motion.div>
           ))}
@@ -260,7 +286,10 @@ const NotificationCard = () => {
 };
 
 const RevenueCard = () => {
-  const total = receiptItems.reduce((acc, item) => acc + item.price * item.qty, 0);
+  const total = receiptItems.reduce(
+    (acc, item) => acc + item.price * item.qty,
+    0,
+  );
   return (
     <Card className="flex flex-col justify-between overflow-visible">
       {/* Floating Receipt Effect */}
@@ -279,9 +308,17 @@ const RevenueCard = () => {
         <div className="p-4 space-y-4">
           <div className="space-y-2">
             {receiptItems.map((item, i) => (
-              <div key={i} className="flex justify-between text-xs text-slate-600">
-                <span>{item.name} <span className="text-slate-400">x{item.qty}</span></span>
-                <span className="font-medium text-slate-900">₹{item.price * item.qty}</span>
+              <div
+                key={i}
+                className="flex justify-between text-xs text-slate-600"
+              >
+                <span>
+                  {item.name}{" "}
+                  <span className="text-slate-400">x{item.qty}</span>
+                </span>
+                <span className="font-medium text-slate-900">
+                  ₹{item.price * item.qty}
+                </span>
               </div>
             ))}
           </div>
@@ -292,7 +329,16 @@ const RevenueCard = () => {
           </div>
         </div>
         {/* Torn paper effect bottom */}
-        <div className="h-3 bg-white w-full" style={{ maskImage: "radial-gradient(circle at 10px bottom, transparent 6px, black 0)", maskSize: "20px 10px", maskRepeat: "repeat-x", maskPosition: "bottom" }} />
+        <div
+          className="h-3 bg-white w-full"
+          style={{
+            maskImage:
+              "radial-gradient(circle at 10px bottom, transparent 6px, black 0)",
+            maskSize: "20px 10px",
+            maskRepeat: "repeat-x",
+            maskPosition: "bottom",
+          }}
+        />
       </motion.div>
 
       {/* Background Stats */}
@@ -317,7 +363,6 @@ export default function AnimatedInventoryShowcase() {
     <section className="py-24 bg-white relative overflow-hidden">
       {/* Background Decor */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-
         <div className="absolute bottom-40 right-10 w-96 h-96 bg-blue-100/50 rounded-full blur-3xl" />
       </div>
 
@@ -339,7 +384,8 @@ export default function AnimatedInventoryShowcase() {
             transition={{ delay: 0.1 }}
             className="text-4xl md:text-5xl font-bold text-slate-900 mb-6 tracking-tight"
           >
-            Watch your pharmacy <span className="text-emerald-600">come alive</span>
+            Watch your pharmacy{" "}
+            <span className="text-emerald-600">come alive</span>
           </motion.h2>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -348,7 +394,9 @@ export default function AnimatedInventoryShowcase() {
             transition={{ delay: 0.2 }}
             className="text-xl text-slate-500 max-w-2xl mx-auto leading-relaxed"
           >
-            Experience the power of real-time synchronization. From bulk uploads to instant sales tracking, everything happens in the blink of an eye.
+            Experience the power of real-time synchronization. From bulk uploads
+            to instant sales tracking, everything happens in the blink of an
+            eye.
           </motion.p>
         </div>
 

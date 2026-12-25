@@ -10,21 +10,22 @@ import hpp from "hpp";
 import xss from "xss-clean";
 import v1Router from "./routes/v1";
 
-
 const app = express();
 
 app.use(helmet());
 app.use(xss());
 app.use(hpp());
 app.use(compression());
-app.use(compression({
-  level: 6, // Balance speed and size
-  threshold: 0, // Compress everything
-  filter: (req, res) => {
-    if (req.headers['x-no-compression']) return false;
-    return compression.filter(req, res);
-  }
-}));
+app.use(
+  compression({
+    level: 6, // Balance speed and size
+    threshold: 0, // Compress everything
+    filter: (req, res) => {
+      if (req.headers["x-no-compression"]) return false;
+      return compression.filter(req, res);
+    },
+  }),
+);
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
@@ -35,7 +36,7 @@ app.use((req, res, next) => {
   res.on("finish", () => {
     const duration = Date.now() - start;
     const status = res.statusCode;
-    
+
     // ANSI Colors & Styles
     const reset = "\x1b[0m";
     const bright = "\x1b[1m";
@@ -49,37 +50,37 @@ app.use((req, res, next) => {
 
     let statusColor = green;
     let icon = "ACCESS_GRANTED";
-    
-    if (status >= 500) { 
-        statusColor = red; 
-        icon = "SYSTEM_FAILURE"; 
-    } else if (status >= 400) { 
-        statusColor = yellow; 
-        icon = "ACCESS_DENIED"; 
-    } else if (status >= 300) { 
-        statusColor = cyan; 
-        icon = "REDIRECT"; 
+
+    if (status >= 500) {
+      statusColor = red;
+      icon = "SYSTEM_FAILURE";
+    } else if (status >= 400) {
+      statusColor = yellow;
+      icon = "ACCESS_DENIED";
+    } else if (status >= 300) {
+      statusColor = cyan;
+      icon = "REDIRECT";
     }
 
-    const timestamp = new Date().toISOString().split('T')[1].split('.')[0];
+    const timestamp = new Date().toISOString().split("T")[1].split(".")[0];
     const method = req.method.padEnd(7); // Alignment
 
     console.log(
       `${dim}[${timestamp}]${reset} ${bright}${cyan}[SREECHARAN_SYS]${reset} ` +
-      `${magenta}::${reset} ${blue}${method}${reset} ` +
-      `${req.originalUrl} ${dim}>>${reset} ${statusColor}${status} ${icon}${reset} ` +
-      `${dim}[${duration}ms]${reset}`
+        `${magenta}::${reset} ${blue}${method}${reset} ` +
+        `${req.originalUrl} ${dim}>>${reset} ${statusColor}${status} ${icon}${reset} ` +
+        `${dim}[${duration}ms]${reset}`,
     );
   });
   next();
 });
 
 const allowedOrigins = [
-  process.env.FRONTEND_URL || "http://localhost:5173", 
-  "https://synapstore.me", 
-  "https://www.synapstore.me", 
-  "https://secure.payu.in", 
-  "https://test.payu.in"
+  process.env.FRONTEND_URL || "http://localhost:5173",
+  "https://synapstore.me",
+  "https://www.synapstore.me",
+  "https://secure.payu.in",
+  "https://test.payu.in",
 ];
 
 app.use(
@@ -89,18 +90,19 @@ app.use(
       if (!origin) return callback(null, true);
       if (allowedOrigins.indexOf(origin) === -1) {
         // If strict mode is problematic in dev, allow localhost
-        if (process.env.NODE_ENV !== 'production') {
+        if (process.env.NODE_ENV !== "production") {
           return callback(null, true);
         }
-        const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+        const msg =
+          "The CORS policy for this site does not allow access from the specified Origin.";
         return callback(new Error(msg), false);
       }
       return callback(null, true);
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     exposedHeaders: ["x-sale-id", "content-disposition"],
-    credentials: true
-  })
+    credentials: true,
+  }),
 );
 
 app.use("/api/v1", v1Router);
@@ -112,11 +114,6 @@ app.get("/health", async (_req, res) => {
 app.get("/", (_req, res) => {
   res.send("Hello from backend");
 });
-
-
-
-
-
 
 app.use((err: any, _req: any, res: any, _next: any) => {
   console.error("Global error:", err);
@@ -134,8 +131,5 @@ app.use((err: any, _req: any, res: any, _next: any) => {
 
   return res.status(500).json({ error: "unexpected server error" });
 });
-
-
-
 
 export default app;

@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import { z } from "zod";
 import { sendMail } from "../../../lib/mailer";
@@ -38,7 +37,7 @@ const storeownerEmailSchema = z.object({
   supplier_name: z.string(),
   invoice_id: z.string(),
   items: z.record(z.string(), z.number().int().positive()),
-  expected_delivery: z.string(), 
+  expected_delivery: z.string(),
 });
 
 /**
@@ -67,7 +66,10 @@ router.post("/storeowner-dispatch", async (req, res) => {
     const validationResult = storeownerEmailSchema.safeParse(req.body);
 
     if (!validationResult.success) {
-      console.warn(`[${requestId}] Validation Failed:`, validationResult.error.errors);
+      console.warn(
+        `[${requestId}] Validation Failed:`,
+        validationResult.error.errors,
+      );
       return res.status(400).json({
         error: "validation failed",
         details: validationResult.error.errors,
@@ -83,7 +85,9 @@ router.post("/storeowner-dispatch", async (req, res) => {
       expected_delivery,
     } = validationResult.data;
 
-    console.log(`[${requestId}] Processing dispatch email for Invoice: ${invoice_id}, To: ${to_email}`);
+    console.log(
+      `[${requestId}] Processing dispatch email for Invoice: ${invoice_id}, To: ${to_email}`,
+    );
 
     // 2. Generate HTML Content
     const itemsRows = Object.entries(items)
@@ -93,11 +97,12 @@ router.post("/storeowner-dispatch", async (req, res) => {
             <td style="padding:8px;border:1px solid #ddd;">${esc(item)}</td>
             <td style="padding:8px;border:1px solid #ddd;text-align:center;">${esc(qty)}</td>
         </tr>
-        `
+        `,
       )
       .join("");
 
-    const logo_url ="https://res.cloudinary.com/dzunpdnje/image/upload/v1765706720/SynapStore_Logo_g2tlah.png";
+    const logo_url =
+      "https://res.cloudinary.com/dzunpdnje/image/upload/v1765706720/SynapStore_Logo_g2tlah.png";
 
     const subject = `Stock Dispatched to ${store_name} | Invoice #${invoice_id}`;
     const html_body = `
@@ -174,9 +179,11 @@ router.post("/storeowner-dispatch", async (req, res) => {
 
     console.log(`[${requestId}] Email sent successfully to ${to_email}`);
     sendSuccess(res, "Email sent successfully");
-
   } catch (error) {
-    console.error(`[${requestId}] Error processing /storeowner-dispatch request:`, error);
+    console.error(
+      `[${requestId}] Error processing /storeowner-dispatch request:`,
+      error,
+    );
     sendInternalError(res, error);
   }
 });
@@ -194,7 +201,10 @@ router.post("/supplier-delivery-failed", async (req, res) => {
     const validationResult = deliveryFailedEmailSchema.safeParse(req.body);
 
     if (!validationResult.success) {
-      console.warn(`[${requestId}] Validation Failed:`, validationResult.error.errors);
+      console.warn(
+        `[${requestId}] Validation Failed:`,
+        validationResult.error.errors,
+      );
       return res.status(400).json({
         error: "validation failed",
         details: validationResult.error.errors,
@@ -210,7 +220,9 @@ router.post("/supplier-delivery-failed", async (req, res) => {
       failure_reason,
     } = validationResult.data;
 
-    console.log(`[${requestId}] Processing failure notification for Invoice: ${invoice_id}, To Supplier: ${to_email}`);
+    console.log(
+      `[${requestId}] Processing failure notification for Invoice: ${invoice_id}, To Supplier: ${to_email}`,
+    );
 
     // 2. Generate HTML Content
     const logo_url =
@@ -303,11 +315,15 @@ router.post("/supplier-delivery-failed", async (req, res) => {
       text: plain_fallback,
     });
 
-    console.log(`[${requestId}] Failure notification email sent successfully to ${to_email}`);
+    console.log(
+      `[${requestId}] Failure notification email sent successfully to ${to_email}`,
+    );
     sendSuccess(res, "Email sent successfully");
-
   } catch (error) {
-    console.error(`[${requestId}] Error processing /supplier-delivery-failed request:`, error);
+    console.error(
+      `[${requestId}] Error processing /supplier-delivery-failed request:`,
+      error,
+    );
     sendInternalError(res, error);
   }
 });
@@ -330,7 +346,10 @@ router.post("/send", async (req, res) => {
     const validationResult = generalEmailSchema.safeParse(req.body);
 
     if (!validationResult.success) {
-      console.warn(`[${requestId}] Validation Failed:`, validationResult.error.errors);
+      console.warn(
+        `[${requestId}] Validation Failed:`,
+        validationResult.error.errors,
+      );
       return res.status(400).json({
         error: "validation failed",
         details: validationResult.error.errors,
@@ -347,7 +366,6 @@ router.post("/send", async (req, res) => {
 
     console.log(`[${requestId}] Generic email sent successfully to ${email}`);
     sendSuccess(res, "Email sent successfully");
-
   } catch (error) {
     console.error(`[${requestId}] Error processing /send request:`, error);
     sendInternalError(res, error);

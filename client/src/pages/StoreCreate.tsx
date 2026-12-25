@@ -1,12 +1,20 @@
-import { LogOut, Loader2, Building2, Truck, Rocket, ArrowRight, Check, AlertCircle, Sparkles } from "lucide-react";
+import {
+  LogOut,
+  Loader2,
+  Building2,
+  Truck,
+  Rocket,
+  ArrowRight,
+  Check,
+  AlertCircle,
+  Sparkles,
+} from "lucide-react";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useRecoilState } from "recoil";
 import { authState } from "../state/auth";
 
 import { dashboardApi, storeApi } from "../lib/api/endpoints";
-
-
 
 import { DottedSurface } from "../components/ui/dotted-surface";
 import { motion, AnimatePresence } from "framer-motion";
@@ -25,9 +33,12 @@ const StoreCreate = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [selectedRole, setSelectedRole] =
-    useState<"STORE_OWNER" | "SUPPLIER" | null>(null);
-  const [slugStatus, setSlugStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
+  const [selectedRole, setSelectedRole] = useState<
+    "STORE_OWNER" | "SUPPLIER" | null
+  >(null);
+  const [slugStatus, setSlugStatus] = useState<
+    "idle" | "checking" | "available" | "taken"
+  >("idle");
 
   useEffect(() => {
     // Check if role updated while on this screen
@@ -40,7 +51,7 @@ const StoreCreate = () => {
             setAuth((prev: any) => ({
               ...prev,
               globalRole: fetchedUser.globalRole,
-              user: { ...prev.user, globalRole: fetchedUser.globalRole }
+              user: { ...prev.user, globalRole: fetchedUser.globalRole },
             }));
             if (fetchedUser.globalRole === "SUPPLIER") {
               alert("Access Updated: Congrats you are now a SUPPLIER!");
@@ -54,7 +65,7 @@ const StoreCreate = () => {
             setAuth((prev: any) => ({
               ...prev,
               globalRole: fetchedRole,
-              user: { ...prev.user, globalRole: fetchedRole }
+              user: { ...prev.user, globalRole: fetchedRole },
             }));
             if (fetchedRole === "SUPPLIER") {
               alert("Access Updated: Congrats you are now a SUPPLIER!");
@@ -82,26 +93,26 @@ const StoreCreate = () => {
 
   const handleNameChange = (value: string) => {
     setName(value);
-    if (!slug || slugStatus === 'idle') {
+    if (!slug || slugStatus === "idle") {
       setSlug(slugify(value));
     }
   };
 
   useEffect(() => {
     if (!slug || slug.length < 2) {
-      setSlugStatus('idle');
+      setSlugStatus("idle");
       return;
     }
 
     const timer = setTimeout(async () => {
-      setSlugStatus('checking');
+      setSlugStatus("checking");
       try {
         const res = await dashboardApi.checkSlugAvailability(slugify(slug));
         if (res.data.success) {
-          setSlugStatus(res.data.data.available ? 'available' : 'taken');
+          setSlugStatus(res.data.data.available ? "available" : "taken");
         }
       } catch (err) {
-        setSlugStatus('idle');
+        setSlugStatus("idle");
       }
     }, 500);
 
@@ -143,7 +154,7 @@ const StoreCreate = () => {
       return;
     }
 
-    if (slugStatus === 'taken') {
+    if (slugStatus === "taken") {
       setError("Store slug is already in use.");
       return;
     }
@@ -171,7 +182,11 @@ const StoreCreate = () => {
         setTimeout(() => navigate("/dashboard", { replace: true }), 500);
       }
     } catch (err: any) {
-      setError(err?.response?.data?.message || err?.message || "Could not create store. Please try again.");
+      setError(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Could not create store. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -191,7 +206,6 @@ const StoreCreate = () => {
       </button>
 
       <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-0 bg-white/80 backdrop-blur-xl border border-white/50 rounded-[32px] overflow-hidden shadow-2xl shadow-slate-200/50 relative z-10 min-h-[500px]">
-
         {/* Left Panel: Information */}
         <div className="p-10 md:p-12 flex flex-col justify-center bg-gradient-to-br from-white via-slate-50/30 to-white">
           <div className="mb-8">
@@ -208,21 +222,31 @@ const StoreCreate = () => {
             </h1>
 
             <p className="text-slate-500 text-xs leading-relaxed max-w-xs font-medium">
-              We noticed you don't have an active store yet. Set up your first store to start managing inventory, suppliers, and orders from a single unified dashboard.
+              We noticed you don't have an active store yet. Set up your first
+              store to start managing inventory, suppliers, and orders from a
+              single unified dashboard.
             </p>
           </div>
 
           <div className="space-y-3 max-w-xs">
             <div className="flex items-center gap-4 p-3 rounded-xl bg-white border border-slate-100 shadow-sm hover:shadow-md transition-shadow duration-300">
-              <span className="w-6 h-6 rounded-full bg-[#dcfce7] text-[#166534] flex items-center justify-center text-[10px] font-bold shrink-0 shadow-inner">1</span>
+              <span className="w-6 h-6 rounded-full bg-[#dcfce7] text-[#166534] flex items-center justify-center text-[10px] font-bold shrink-0 shadow-inner">
+                1
+              </span>
               <div>
-                <p className="text-[11px] font-semibold text-slate-600 leading-snug">Store owner role is assigned automatically to your account.</p>
+                <p className="text-[11px] font-semibold text-slate-600 leading-snug">
+                  Store owner role is assigned automatically to your account.
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-4 p-3 rounded-xl bg-white border border-slate-100 shadow-sm hover:shadow-md transition-shadow duration-300">
-              <span className="w-6 h-6 rounded-full bg-[#dcfce7] text-[#166534] flex items-center justify-center text-[10px] font-bold shrink-0 shadow-inner">2</span>
+              <span className="w-6 h-6 rounded-full bg-[#dcfce7] text-[#166534] flex items-center justify-center text-[10px] font-bold shrink-0 shadow-inner">
+                2
+              </span>
               <div>
-                <p className="text-[11px] font-semibold text-slate-600 leading-snug">You can update timezone and currency settings anytime later.</p>
+                <p className="text-[11px] font-semibold text-slate-600 leading-snug">
+                  You can update timezone and currency settings anytime later.
+                </p>
               </div>
             </div>
           </div>
@@ -230,11 +254,10 @@ const StoreCreate = () => {
 
         {/* Right Panel: Actions/Form */}
         <div className="p-10 md:p-12 border-l border-slate-100/50 flex flex-col justify-center bg-white/50 relative overflow-hidden">
-          
           {/* Status Messages */}
           <AnimatePresence>
             {(error || success) && (
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
@@ -267,8 +290,12 @@ const StoreCreate = () => {
                 className="space-y-6"
               >
                 <div>
-                  <h2 className="text-2xl font-bold text-slate-900 tracking-tight mb-2">How do you want to get started?</h2>
-                  <p className="text-slate-500 text-sm">Choose your path to begin your SynapStore journey.</p>
+                  <h2 className="text-2xl font-bold text-slate-900 tracking-tight mb-2">
+                    How do you want to get started?
+                  </h2>
+                  <p className="text-slate-500 text-sm">
+                    Choose your path to begin your SynapStore journey.
+                  </p>
                 </div>
 
                 <div className="grid gap-4">
@@ -280,8 +307,12 @@ const StoreCreate = () => {
                       <Building2 className="w-7 h-7" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="font-bold text-slate-800 text-lg group-hover:text-[#45a089] transition-colors">I want to be a Store Owner</h3>
-                      <p className="text-slate-500 text-xs mt-0.5 font-medium group-hover:text-slate-600">Manage inventory, sales, staff and scale your business</p>
+                      <h3 className="font-bold text-slate-800 text-lg group-hover:text-[#45a089] transition-colors">
+                        I want to be a Store Owner
+                      </h3>
+                      <p className="text-slate-500 text-xs mt-0.5 font-medium group-hover:text-slate-600">
+                        Manage inventory, sales, staff and scale your business
+                      </p>
                     </div>
                     <div className="pr-2">
                       <ArrowRight className="w-5 h-5 text-slate-300 group-hover:text-[#45a089] transition-colors" />
@@ -296,8 +327,12 @@ const StoreCreate = () => {
                       <Truck className="w-7 h-7" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="font-bold text-slate-800 text-lg group-hover:text-[#45a089] transition-colors">I want to be a Supplier</h3>
-                      <p className="text-slate-500 text-xs mt-0.5 font-medium group-hover:text-slate-600">Supply premium products to stores in our global network</p>
+                      <h3 className="font-bold text-slate-800 text-lg group-hover:text-[#45a089] transition-colors">
+                        I want to be a Supplier
+                      </h3>
+                      <p className="text-slate-500 text-xs mt-0.5 font-medium group-hover:text-slate-600">
+                        Supply premium products to stores in our global network
+                      </p>
                     </div>
                     <div className="pr-2">
                       <ArrowRight className="w-5 h-5 text-slate-300 group-hover:text-[#45a089] transition-colors" />
@@ -317,13 +352,22 @@ const StoreCreate = () => {
                 <div className="w-24 h-24 bg-[#f0fdf4] rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-inner ring-1 ring-emerald-100/50">
                   <Truck className="w-12 h-12 text-[#45a089]" />
                 </div>
-                <h2 className="text-[28px] font-bold text-slate-900 mb-3 tracking-tight">Become a Supplier</h2>
+                <h2 className="text-[28px] font-bold text-slate-900 mb-3 tracking-tight">
+                  Become a Supplier
+                </h2>
                 <p className="text-slate-500 text-sm mb-8 leading-relaxed max-w-sm mx-auto font-medium">
-                  We are manually onboarding premium suppliers to ensure quality. Please contact our support team to get verified and listed in our global directory.
+                  We are manually onboarding premium suppliers to ensure
+                  quality. Please contact our support team to get verified and
+                  listed in our global directory.
                 </p>
                 <div className="p-6 bg-slate-50/80 rounded-[2rem] mb-8 border border-slate-100/60 backdrop-blur-sm">
-                  <p className="text-[10px] text-slate-400 uppercase font-black tracking-[0.2em] mb-2">Official Channel</p>
-                  <a href="mailto:contact@synapstore.me" className="text-xl text-[#45a089] font-black hover:underline hover:opacity-80 transition-all">
+                  <p className="text-[10px] text-slate-400 uppercase font-black tracking-[0.2em] mb-2">
+                    Official Channel
+                  </p>
+                  <a
+                    href="mailto:contact@synapstore.me"
+                    className="text-xl text-[#45a089] font-black hover:underline hover:opacity-80 transition-all"
+                  >
                     contact@synapstore.me
                   </a>
                 </div>
@@ -377,7 +421,9 @@ const StoreCreate = () => {
                         <label className="text-slate-700 text-[10px] font-black uppercase tracking-widest">
                           Store Slug
                         </label>
-                        <span className="text-[9px] text-slate-400 font-black uppercase tracking-tighter py-0.5 bg-slate-50 px-1.5 rounded border border-slate-100">URL Safe</span>
+                        <span className="text-[9px] text-slate-400 font-black uppercase tracking-tighter py-0.5 bg-slate-50 px-1.5 rounded border border-slate-100">
+                          URL Safe
+                        </span>
                       </div>
                       <div className="relative">
                         <input
@@ -385,25 +431,50 @@ const StoreCreate = () => {
                           value={slug}
                           onChange={(e) => setSlug(e.target.value)}
                           className={`w-full px-5 py-3.5 bg-slate-50/50 border-2 rounded-2xl text-slate-800 placeholder:text-slate-300 focus:outline-none transition-all font-mono text-xs shadow-inner pr-12 ${
-                            slugStatus === 'available' ? 'border-emerald-200 focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-400' :
-                            slugStatus === 'taken' ? 'border-red-200 focus:ring-4 focus:ring-red-500/10 focus:border-red-400' :
-                            'border-slate-100 focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-400 focus:bg-white'
+                            slugStatus === "available"
+                              ? "border-emerald-200 focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-400"
+                              : slugStatus === "taken"
+                                ? "border-red-200 focus:ring-4 focus:ring-red-500/10 focus:border-red-400"
+                                : "border-slate-100 focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-400 focus:bg-white"
                           }`}
                           placeholder="e.g. sunrise-pharmacy"
                           disabled={loading}
                         />
                         <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center">
-                          {slugStatus === 'checking' && <Loader2 className="w-4 h-4 text-slate-400 animate-spin" />}
-                          {slugStatus === 'available' && <div className="bg-emerald-100 p-1 rounded-full"><Check className="w-3 h-3 text-emerald-600" /></div>}
-                          {slugStatus === 'taken' && <div className="bg-red-100 p-1 rounded-full"><AlertCircle className="w-3 h-3 text-red-600" /></div>}
+                          {slugStatus === "checking" && (
+                            <Loader2 className="w-4 h-4 text-slate-400 animate-spin" />
+                          )}
+                          {slugStatus === "available" && (
+                            <div className="bg-emerald-100 p-1 rounded-full">
+                              <Check className="w-3 h-3 text-emerald-600" />
+                            </div>
+                          )}
+                          {slugStatus === "taken" && (
+                            <div className="bg-red-100 p-1 rounded-full">
+                              <AlertCircle className="w-3 h-3 text-red-600" />
+                            </div>
+                          )}
                         </div>
                       </div>
                       <AnimatePresence>
-                        {slugStatus === 'taken' && (
-                          <motion.p initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} className="text-[10px] text-red-500 font-bold mt-2 ml-1">This slug is already taken. Try another one.</motion.p>
+                        {slugStatus === "taken" && (
+                          <motion.p
+                            initial={{ opacity: 0, y: -5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="text-[10px] text-red-500 font-bold mt-2 ml-1"
+                          >
+                            This slug is already taken. Try another one.
+                          </motion.p>
                         )}
-                        {slugStatus === 'available' && (
-                          <motion.p initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} className="text-[10px] text-emerald-600 font-bold mt-2 ml-1 flex items-center gap-1.5"><Sparkles className="w-3 h-3" /> Perfect! This unique slug is available.</motion.p>
+                        {slugStatus === "available" && (
+                          <motion.p
+                            initial={{ opacity: 0, y: -5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="text-[10px] text-emerald-600 font-bold mt-2 ml-1 flex items-center gap-1.5"
+                          >
+                            <Sparkles className="w-3 h-3" /> Perfect! This
+                            unique slug is available.
+                          </motion.p>
                         )}
                       </AnimatePresence>
                     </div>
@@ -433,7 +504,13 @@ const StoreCreate = () => {
                   <div className="pt-4">
                     <button
                       type="submit"
-                      disabled={loading || slugStatus === 'checking' || slugStatus === 'taken' || !name.trim() || !slug.trim()}
+                      disabled={
+                        loading ||
+                        slugStatus === "checking" ||
+                        slugStatus === "taken" ||
+                        !name.trim() ||
+                        !slug.trim()
+                      }
                       className="w-full !bg-black !text-white py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-xl shadow-black/20 hover:shadow-2xl hover:shadow-black/40 hover:-translate-y-0.5 transition-all active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-3 group relative overflow-hidden"
                     >
                       <div className="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
@@ -447,7 +524,15 @@ const StoreCreate = () => {
                       )}
                     </button>
                     <p className="text-center text-[10px] text-slate-400 mt-5 font-medium leading-relaxed">
-                      By launching this store, you agree to our <span className="text-slate-600 underline cursor-pointer">Terms of Service</span> and <span className="text-slate-600 underline cursor-pointer">Data Privacy Policy</span>.
+                      By launching this store, you agree to our{" "}
+                      <span className="text-slate-600 underline cursor-pointer">
+                        Terms of Service
+                      </span>{" "}
+                      and{" "}
+                      <span className="text-slate-600 underline cursor-pointer">
+                        Data Privacy Policy
+                      </span>
+                      .
                     </p>
                   </div>
                 </form>

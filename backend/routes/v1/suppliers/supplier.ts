@@ -5,8 +5,21 @@ import { authenticate } from "../../../middleware/authenticate";
 import { RequestWithUser } from "../../../middleware/store";
 import { z } from "zod";
 import { sendMail } from "../../../lib/mailer";
-import { getSupplierRequestEmailTemplate, getNotificationEmailTemplate, getDisconnectionEmailTemplate, getRequestAcceptedEmailTemplate, getRequestRejectedEmailTemplate, getReceiptEmailTemplate } from "../../../lib/emailTemplates";
-import { sendSuccess, sendError, handleZodError, handlePrismaError, sendInternalError } from "../../../lib/api";
+import {
+  getSupplierRequestEmailTemplate,
+  getNotificationEmailTemplate,
+  getDisconnectionEmailTemplate,
+  getRequestAcceptedEmailTemplate,
+  getRequestRejectedEmailTemplate,
+  getReceiptEmailTemplate,
+} from "../../../lib/emailTemplates";
+import {
+  sendSuccess,
+  sendError,
+  handleZodError,
+  handlePrismaError,
+  sendInternalError,
+} from "../../../lib/api";
 import { notificationQueue } from "../../../lib/queue";
 import { InventoryService } from "../../../lib/inventory";
 
@@ -16,12 +29,12 @@ async function cleanupReturnInventory(tx: any, payload: any) {
     for (const item of payload.items) {
       if (item.inventoryBatchId) {
         const batch = await tx.inventoryBatch.findUnique({
-          where: { id: item.inventoryBatchId }
+          where: { id: item.inventoryBatchId },
         });
         // Delete if exhausted (qtyAvailable <= 0)
         if (batch && batch.qtyAvailable <= 0) {
           await tx.inventoryBatch.delete({
-            where: { id: item.inventoryBatchId }
+            where: { id: item.inventoryBatchId },
           });
         }
       }
@@ -36,7 +49,6 @@ const createReqSchema = z.object({
   supplierId: z.string().uuid(),
   message: z.string().optional(),
 });
-
 
 /**
  * Body for global supplier profile
@@ -53,7 +65,7 @@ const supplierCreateSchema = z.object({
 /**
  * POST /v1/suppliers/global
  * Description: Creates or updates a global supplier profile for the user.
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token>
  * Body:
  *  - name: string (min 1 char)
@@ -97,7 +109,12 @@ router.post(
             },
           });
           if (conflict) {
-            return sendError(res, "Supplier name already used by another profile", 409, { code: "name_taken" });
+            return sendError(
+              res,
+              "Supplier name already used by another profile",
+              409,
+              { code: "name_taken" },
+            );
           }
         }
 
@@ -164,7 +181,7 @@ router.post(
               payload: { supplierId: supplier.id },
             },
           })
-          .catch(() => { });
+          .catch(() => {});
       }
 
       // If we linked a user to this supplier, ensure the user has globalRole="SUPPLIER"
@@ -188,22 +205,29 @@ router.post(
           html: getNotificationEmailTemplate(
             "Supplier Profile Updated",
             `Your supplier profile for "<strong>${supplier.name}</strong>" has been successfully saved.<br/><br/>
-               You can now manage your catalog and connection requests.`
+               You can now manage your catalog and connection requests.`,
           ),
-        }).catch(e => console.error("Failed to send supplier profile update email", e));
+        }).catch((e) =>
+          console.error("Failed to send supplier profile update email", e),
+        );
       }
 
-      return sendSuccess(res, "Supplier profile created/updated", { supplier }, 201);
+      return sendSuccess(
+        res,
+        "Supplier profile created/updated",
+        { supplier },
+        201,
+      );
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
  * GET /v1/suppliers/global
  * Description: Lists global suppliers with optional search query.
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token>
  * Query Params:
  *  - q: string (search term for name or contactName)
@@ -220,11 +244,11 @@ router.get(
       const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
       const where = q
         ? {
-          OR: [
-            { name: { contains: q, mode: "insensitive" } },
-            { contactName: { contains: q, mode: "insensitive" } },
-          ],
-        }
+            OR: [
+              { name: { contains: q, mode: "insensitive" } },
+              { contactName: { contains: q, mode: "insensitive" } },
+            ],
+          }
         : {};
       const suppliers = await prisma.supplier.findMany({
         // @ts-ignore
@@ -236,13 +260,13 @@ router.get(
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
  * GET /v1/suppliers/discovery
  * Description: Lists active stores for suppliers to discover.
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token>
  * Body: None
  * Responses:
@@ -300,7 +324,6 @@ router.get(
             },
           },
           // Exclude stores where the current user is a member (e.g. owner)
-
         },
         select: {
           id: true,
@@ -315,13 +338,13 @@ router.get(
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
  * POST /v1/suppliers
  * Description: Creates a new supplier request for a store.
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token> (Role: SUPPLIER)
  * Body:
  *  - storeId: string (UUID)
@@ -346,7 +369,10 @@ router.post(
 
       const user = req.user!;
       if (!user) return sendError(res, "Unauthenticated", 401);
-      if (user.globalRole !== "SUPPLIER") return sendError(res, "Only suppliers can perform this action", 403, { code: "only_supplier" });
+      if (user.globalRole !== "SUPPLIER")
+        return sendError(res, "Only suppliers can perform this action", 403, {
+          code: "only_supplier",
+        });
 
       const { storeId, supplierId, message } = parsed.data;
 
@@ -370,13 +396,19 @@ router.post(
           },
         },
       });
-      if (alreadyConnected) return sendError(res, "Already connected to this store", 409, { code: "already_connected" });
+      if (alreadyConnected)
+        return sendError(res, "Already connected to this store", 409, {
+          code: "already_connected",
+        });
 
       // prevent duplicate pending requests
       const existing = await prisma.supplierRequest.findFirst({
         where: { supplierId, storeId, status: "PENDING" },
       });
-      if (existing) return sendError(res, "Connection request already pending", 409, { code: "already_requested" });
+      if (existing)
+        return sendError(res, "Connection request already pending", 409, {
+          code: "already_requested",
+        });
 
       const reqRow = await prisma.supplierRequest.create({
         data: {
@@ -420,23 +452,27 @@ router.post(
             payload: { requestId: reqRow.id, supplierId },
           },
         })
-        .catch(() => { });
+        .catch(() => {});
 
       // Notify Store Admins via Push
       // Notify Store Admins via Push removed as per requirement (only Email now)
 
-
-      return sendSuccess(res, "Supplier request sent", { request: reqRow }, 201);
+      return sendSuccess(
+        res,
+        "Supplier request sent",
+        { request: reqRow },
+        201,
+      );
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
  * GET /v1/suppliers
  * Description: Gets supplier details and their requests.
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token>
  * Query Params:
  *  - supplierId: string (UUID)
@@ -450,7 +486,6 @@ router.get(
   authenticate,
   async (req: RequestWithUser, res: Response, next: NextFunction) => {
     try {
-
       const supplierId =
         typeof req.query.supplierId === "string"
           ? req.query.supplierId
@@ -469,16 +504,16 @@ router.get(
                     slug: true,
                     currency: true,
                     timezone: true,
-                    isActive: true
-                  }
-                }
-              }
-            }
-          }
+                    isActive: true,
+                  },
+                },
+              },
+            },
+          },
         }),
         prisma.supplierRequest.findMany({
           where: { supplierId },
-          orderBy: { createdAt: 'desc' },
+          orderBy: { createdAt: "desc" },
           select: {
             id: true,
             createdAt: true,
@@ -493,20 +528,21 @@ router.get(
               select: {
                 id: true,
                 name: true,
-                slug: true
-              }
-            }
-          }
-        })
+                slug: true,
+              },
+            },
+          },
+        }),
       ]);
-      return sendSuccess(res, "Supplier details retrieved", { supplier, requests });
+      return sendSuccess(res, "Supplier details retrieved", {
+        supplier,
+        requests,
+      });
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
-
-
 
 /**
  * DELETE /v1/suppliers/requests/:requestId
@@ -519,18 +555,24 @@ router.delete(
     try {
       const { requestId } = req.params;
       const user = req.user!;
-      const supplier = await prisma.supplier.findUnique({ where: { userId: user.id } });
+      const supplier = await prisma.supplier.findUnique({
+        where: { userId: user.id },
+      });
 
       if (!supplier) return sendError(res, "Supplier profile not found", 404);
 
-      const request = await prisma.supplierRequest.findUnique({ where: { id: requestId } });
+      const request = await prisma.supplierRequest.findUnique({
+        where: { id: requestId },
+      });
       if (!request) return sendError(res, "Request not found", 404);
 
-      if (request.supplierId !== supplier.id) return sendError(res, "Unauthorized", 403);
+      if (request.supplierId !== supplier.id)
+        return sendError(res, "Unauthorized", 403);
 
       // Only allow cancelling PENDING requests? Or any?
       // If ACCEPTED, cancelling probably doesn't break connection (separate call).
-      if (request.status !== "PENDING") return sendError(res, "Can only cancel pending requests", 400);
+      if (request.status !== "PENDING")
+        return sendError(res, "Can only cancel pending requests", 400);
 
       await prisma.supplierRequest.delete({ where: { id: requestId } });
 
@@ -539,15 +581,15 @@ router.delete(
           storeId: request.storeId, // storeId is required in activityLog? Yes usually.
           userId: user.id,
           action: "supplier_request_cancelled",
-          payload: { requestId }
-        }
+          payload: { requestId },
+        },
       });
 
       return sendSuccess(res, "Request cancelled");
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
@@ -561,7 +603,9 @@ router.delete(
     try {
       const { storeId } = req.params;
       const user = req.user!;
-      const supplier = await prisma.supplier.findUnique({ where: { userId: user.id } });
+      const supplier = await prisma.supplier.findUnique({
+        where: { userId: user.id },
+      });
 
       if (!supplier) return sendError(res, "Supplier profile not found", 404);
 
@@ -570,9 +614,9 @@ router.delete(
         where: {
           supplierId_storeId: {
             supplierId: supplier.id,
-            storeId
-          }
-        }
+            storeId,
+          },
+        },
       });
 
       if (!conn) return sendError(res, "Connection not found", 404);
@@ -582,9 +626,9 @@ router.delete(
         where: {
           supplierId_storeId: {
             supplierId: supplier.id,
-            storeId
-          }
-        }
+            storeId,
+          },
+        },
       });
 
       // Also cancel the ACCEPTED request so it doesn't block re-discovery
@@ -592,13 +636,13 @@ router.delete(
         where: {
           supplierId: supplier.id,
           storeId,
-          status: "ACCEPTED"
-        }
+          status: "ACCEPTED",
+        },
       });
 
       if (acceptedRequest) {
         await prisma.supplierRequest.delete({
-          where: { id: acceptedRequest.id }
+          where: { id: acceptedRequest.id },
         });
       }
 
@@ -607,15 +651,15 @@ router.delete(
       if (store) {
         const owners = await prisma.userStoreRole.findMany({
           where: { storeId, role: { in: ["STORE_OWNER", "SUPERADMIN"] } },
-          include: { user: true }
+          include: { user: true },
         });
         for (const owner of owners) {
           if (owner.user.email) {
             sendMail({
               to: owner.user.email,
               subject: `Connection Ended: ${supplier.name}`,
-              html: getDisconnectionEmailTemplate(supplier.name)
-            }).catch(e => console.error("Email failed", e));
+              html: getDisconnectionEmailTemplate(supplier.name),
+            }).catch((e) => console.error("Email failed", e));
           }
         }
       }
@@ -625,15 +669,15 @@ router.delete(
           storeId,
           userId: user.id,
           action: "supplier_disconnected_from_store",
-          payload: { storeId }
-        }
+          payload: { storeId },
+        },
       });
 
       return sendSuccess(res, "Disconnected from store");
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
@@ -648,78 +692,90 @@ router.post(
       const { requestId } = req.params;
       const user = req.user!;
 
-      const supplier = await prisma.supplier.findUnique({ where: { userId: user.id } });
+      const supplier = await prisma.supplier.findUnique({
+        where: { userId: user.id },
+      });
       if (!supplier) return sendError(res, "Supplier profile not found", 404);
 
-      const request = await prisma.supplierRequest.findUnique({ where: { id: requestId } });
+      const request = await prisma.supplierRequest.findUnique({
+        where: { id: requestId },
+      });
       if (!request) return sendError(res, "Request not found", 404);
 
-      if (request.supplierId !== supplier.id) return sendError(res, "Unauthorized", 403);
-      if (request.status !== "PENDING") return sendError(res, "Request is not pending", 400);
+      if (request.supplierId !== supplier.id)
+        return sendError(res, "Unauthorized", 403);
+      if (request.status !== "PENDING")
+        return sendError(res, "Request is not pending", 400);
 
       // Transaction: Update Request -> Create Connection -> Handle Inventory cleanup -> Log
       const payload = (request.payload as any) || {};
       const isReturn = payload.type === "RETURN";
 
-      await prisma.$transaction(async (tx) => {
-        await tx.supplierRequest.update({
-          where: { id: requestId },
-          data: { status: "ACCEPTED" }
-        });
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.supplierRequest.update({
+            where: { id: requestId },
+            data: { status: "ACCEPTED" },
+          });
 
-        // If it's a return, cleanup inventory batches that are now zeroed out
-        await cleanupReturnInventory(tx, payload);
+          // If it's a return, cleanup inventory batches that are now zeroed out
+          await cleanupReturnInventory(tx, payload);
 
-        await tx.supplierStore.upsert({
-          where: {
-            supplierId_storeId: {
+          await tx.supplierStore.upsert({
+            where: {
+              supplierId_storeId: {
+                supplierId: supplier.id,
+                storeId: request.storeId,
+              },
+            },
+            create: {
               supplierId: supplier.id,
-              storeId: request.storeId
-            }
-          },
-          create: {
-            supplierId: supplier.id,
-            storeId: request.storeId,
-            linkedAt: new Date()
-          },
-          update: { linkedAt: new Date() }
-        });
+              storeId: request.storeId,
+              linkedAt: new Date(),
+            },
+            update: { linkedAt: new Date() },
+          });
 
-        await tx.activityLog.create({
-          data: {
-            storeId: request.storeId,
-            userId: user.id,
-            action: "supplier_request_accepted_inbound",
-            payload: { requestId, isReturn }
+          await tx.activityLog.create({
+            data: {
+              storeId: request.storeId,
+              userId: user.id,
+              action: "supplier_request_accepted_inbound",
+              payload: { requestId, isReturn },
+            },
+          });
+
+          if (isReturn) {
+            await tx.activityLog.create({
+              data: {
+                storeId: request.storeId,
+                userId: user.id,
+                action: "product_return_accepted",
+                payload: {
+                  requestId,
+                  supplierName: supplier.name,
+                  itemsCount: payload.items?.length || 0,
+                },
+              },
+            });
           }
-        });
-
-            if (isReturn) {
-                await tx.activityLog.create({
-                    data: {
-                        storeId: request.storeId,
-                        userId: user.id,
-                        action: "product_return_accepted",
-                        payload: { 
-                            requestId, 
-                            supplierName: supplier.name,
-                            itemsCount: payload.items?.length || 0
-                        }
-                    }
-                });
-            }
-      }, { timeout: 45000 });
+        },
+        { timeout: 45000 },
+      );
 
       // Notify Store Owner
       const store = await prisma.store.findUnique({
         where: { id: request.storeId },
-        include: { users: { include: { user: true } } }
+        include: { users: { include: { user: true } } },
       });
 
       if (store) {
         const owners = await prisma.userStoreRole.findMany({
-          where: { storeId: store.id, role: { in: ["STORE_OWNER", "SUPERADMIN"] } },
-          include: { user: true }
+          where: {
+            storeId: store.id,
+            role: { in: ["STORE_OWNER", "SUPERADMIN"] },
+          },
+          include: { user: true },
         });
 
         for (const owner of owners) {
@@ -727,8 +783,8 @@ router.post(
             sendMail({
               to: owner.user.email,
               subject: `Connection Accepted: ${supplier.name}`,
-              html: getRequestAcceptedEmailTemplate(supplier.name)
-            }).catch(e => console.error("Email failed", e));
+              html: getRequestAcceptedEmailTemplate(supplier.name),
+            }).catch((e) => console.error("Email failed", e));
           }
         }
       }
@@ -737,7 +793,7 @@ router.post(
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
@@ -753,58 +809,75 @@ router.post(
       const { reason } = req.body; // Capture rejection reason
       const user = req.user!;
 
-      const supplier = await prisma.supplier.findUnique({ where: { userId: user.id } });
+      const supplier = await prisma.supplier.findUnique({
+        where: { userId: user.id },
+      });
       if (!supplier) return sendError(res, "Supplier profile not found", 404);
 
-      const request = await prisma.supplierRequest.findUnique({ where: { id: requestId } });
+      const request = await prisma.supplierRequest.findUnique({
+        where: { id: requestId },
+      });
       if (!request) return sendError(res, "Request not found", 404);
 
-      if (request.supplierId !== supplier.id) return sendError(res, "Unauthorized", 403);
-      if (request.status !== "PENDING") return sendError(res, "Request is not pending", 400);
+      if (request.supplierId !== supplier.id)
+        return sendError(res, "Unauthorized", 403);
+      if (request.status !== "PENDING")
+        return sendError(res, "Request is not pending", 400);
 
       const payload = (request.payload as any) || {};
       const isReturn = payload.type === "RETURN";
 
-      await prisma.$transaction(async (tx) => {
-        await tx.supplierRequest.update({
-          where: { id: requestId },
-          data: {
-            status: "REJECTED"
-          }
-        });
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.supplierRequest.update({
+            where: { id: requestId },
+            data: {
+              status: "REJECTED",
+            },
+          });
 
-        // Restore inventory if return is rejected
-        if (isReturn && payload.items) {
-          for (const item of payload.items) {
-            if (item.inventoryBatchId && item.quantity > 0) {
-              try {
-                await tx.inventoryBatch.update({
-                  where: { id: item.inventoryBatchId },
-                  data: { qtyAvailable: { increment: item.quantity } }
-                });
-              } catch (e) {
-                console.error(`Failed to restore inventory for rejected return: ${item.inventoryBatchId}`, e);
+          // Restore inventory if return is rejected
+          if (isReturn && payload.items) {
+            for (const item of payload.items) {
+              if (item.inventoryBatchId && item.quantity > 0) {
+                try {
+                  await tx.inventoryBatch.update({
+                    where: { id: item.inventoryBatchId },
+                    data: { qtyAvailable: { increment: item.quantity } },
+                  });
+                } catch (e) {
+                  console.error(
+                    `Failed to restore inventory for rejected return: ${item.inventoryBatchId}`,
+                    e,
+                  );
+                }
               }
             }
           }
-        }
 
-        await tx.activityLog.create({
-          data: {
-            storeId: request.storeId,
-            userId: user.id,
-            action: "supplier_request_rejected",
-            payload: { requestId, reason, isReturn }
-          }
-        });
-      }, { timeout: 45000 });
+          await tx.activityLog.create({
+            data: {
+              storeId: request.storeId,
+              userId: user.id,
+              action: "supplier_request_rejected",
+              payload: { requestId, reason, isReturn },
+            },
+          });
+        },
+        { timeout: 45000 },
+      );
 
       // Notify Store with Reason
-      const store = await prisma.store.findUnique({ where: { id: request.storeId } });
+      const store = await prisma.store.findUnique({
+        where: { id: request.storeId },
+      });
       if (store) {
         const owners = await prisma.userStoreRole.findMany({
-          where: { storeId: store.id, role: { in: ["STORE_OWNER", "SUPERADMIN"] } },
-          include: { user: true }
+          where: {
+            storeId: store.id,
+            role: { in: ["STORE_OWNER", "SUPERADMIN"] },
+          },
+          include: { user: true },
         });
 
         for (const owner of owners) {
@@ -812,8 +885,8 @@ router.post(
             sendMail({
               to: owner.user.email,
               subject: `Your request Rejected: ${supplier.name}`,
-              html: getRequestRejectedEmailTemplate(supplier.name, reason) // Pass reason
-            }).catch(e => console.error("Email failed", e));
+              html: getRequestRejectedEmailTemplate(supplier.name, reason), // Pass reason
+            }).catch((e) => console.error("Email failed", e));
           }
         }
       }
@@ -822,20 +895,24 @@ router.post(
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
-
 
 const fulfillSchema = z.object({
   message: z.string().optional(),
-  items: z.array(z.object({
-    medicineId: z.string().uuid(),
-    quantity: z.number().int().positive(),
-    batchNumber: z.string().optional(),
-    expiryDate: z.string().optional(), // ISO string preferred
-    purchasePrice: z.number().optional(),
-    mrp: z.number().optional(),
-  })).optional().default([])
+  items: z
+    .array(
+      z.object({
+        medicineId: z.string().uuid(),
+        quantity: z.number().int().positive(),
+        batchNumber: z.string().optional(),
+        expiryDate: z.string().optional(), // ISO string preferred
+        purchasePrice: z.number().optional(),
+        mrp: z.number().optional(),
+      }),
+    )
+    .optional()
+    .default([]),
 });
 
 /**
@@ -850,19 +927,28 @@ router.post(
       const { requestId } = req.params;
       const user = req.user!;
 
-      const supplier = await prisma.supplier.findUnique({ where: { userId: user.id } });
+      const supplier = await prisma.supplier.findUnique({
+        where: { userId: user.id },
+      });
       if (!supplier) return sendError(res, "Supplier profile not found", 404);
 
-      const request = await prisma.supplierRequest.findUnique({ where: { id: requestId } });
+      const request = await prisma.supplierRequest.findUnique({
+        where: { id: requestId },
+      });
       if (!request) return sendError(res, "Request not found", 404);
 
-      if (request.supplierId !== supplier.id) return sendError(res, "Unauthorized", 403);
+      if (request.supplierId !== supplier.id)
+        return sendError(res, "Unauthorized", 403);
       if (request.status === "FULFILLED") {
         return sendError(res, "Request already fulfilled", 409);
       }
       // Allow PENDING status for direct fulfillment (Accept & Fulfill)
       if (request.status !== "ACCEPTED" && request.status !== "PENDING") {
-        return sendError(res, "Request must be PENDING or ACCEPTED to fulfill", 400);
+        return sendError(
+          res,
+          "Request must be PENDING or ACCEPTED to fulfill",
+          400,
+        );
       }
 
       const parsed = fulfillSchema.safeParse(req.body);
@@ -873,38 +959,48 @@ router.post(
 
       // Logic for RETURN requests
       if (requestType === "RETURN") {
-        const claimed = await prisma.$transaction(async (tx) => {
-          const updated = await tx.supplierRequest.updateMany({
-            where: {
-              id: requestId,
-              supplierId: supplier.id,
-              status: { in: ["PENDING", "ACCEPTED"] }
-            },
-            data: { status: "FULFILLED" }
-          });
-          if (updated.count !== 1) {
-            return false;
-          }
+        const claimed = await prisma.$transaction(
+          async (tx) => {
+            const updated = await tx.supplierRequest.updateMany({
+              where: {
+                id: requestId,
+                supplierId: supplier.id,
+                status: { in: ["PENDING", "ACCEPTED"] },
+              },
+              data: { status: "FULFILLED" },
+            });
+            if (updated.count !== 1) {
+              return false;
+            }
 
-          // Clean up inventory even in fulfillment path for returns
-          // @ts-ignore
-          await cleanupReturnInventory(tx, request.payload);
-          return true;
-        }, { timeout: 45000 });
+            // Clean up inventory even in fulfillment path for returns
+            // @ts-ignore
+            await cleanupReturnInventory(tx, request.payload);
+            return true;
+          },
+          { timeout: 45000 },
+        );
 
         if (!claimed) {
-          return sendError(res, "Return request is no longer open for fulfillment", 409);
+          return sendError(
+            res,
+            "Return request is no longer open for fulfillment",
+            409,
+          );
         }
 
         // Notify Store Owner
         const store = await prisma.store.findUnique({
           where: { id: request.storeId },
-          include: { users: { include: { user: true } } }
+          include: { users: { include: { user: true } } },
         });
         if (store) {
           const owners = await prisma.userStoreRole.findMany({
-            where: { storeId: store.id, role: { in: ["STORE_OWNER", "SUPERADMIN"] } },
-            include: { user: true }
+            where: {
+              storeId: store.id,
+              role: { in: ["STORE_OWNER", "SUPERADMIN"] },
+            },
+            include: { user: true },
           });
           for (const owner of owners) {
             if (owner.user.email) {
@@ -913,9 +1009,9 @@ router.post(
                 subject: `Return Processed: ${supplier.name}`,
                 html: getNotificationEmailTemplate(
                   "Return Processed",
-                  `Your return request #${request.id.slice(0, 6)} has been processed by <strong>${supplier.name}</strong>.`
-                )
-              }).catch(e => console.error("Email failed", e));
+                  `Your return request #${request.id.slice(0, 6)} has been processed by <strong>${supplier.name}</strong>.`,
+                ),
+              }).catch((e) => console.error("Email failed", e));
             }
           }
         }
@@ -929,7 +1025,7 @@ router.post(
 
       const fulfilledItems = parsed.data.items.map((i: any) => ({
         ...i,
-        expiryDate: i.expiryDate ? new Date(i.expiryDate) : undefined
+        expiryDate: i.expiryDate ? new Date(i.expiryDate) : undefined,
       }));
 
       const result = await InventoryService.fulfillReorder(
@@ -937,7 +1033,7 @@ router.post(
         supplier.id,
         requestId,
         fulfilledItems,
-        user.id
+        user.id,
       );
 
       // --- Calculate Discrepancies (Partial Fulfillment) ---
@@ -954,13 +1050,16 @@ router.post(
       // Notify Store Owner
       const store = await prisma.store.findUnique({
         where: { id: request.storeId },
-        include: { users: { include: { user: true } } }
+        include: { users: { include: { user: true } } },
       });
 
       if (store) {
         const owners = await prisma.userStoreRole.findMany({
-          where: { storeId: store.id, role: { in: ["STORE_OWNER", "SUPERADMIN"] } },
-          include: { user: true }
+          where: {
+            storeId: store.id,
+            role: { in: ["STORE_OWNER", "SUPERADMIN"] },
+          },
+          include: { user: true },
         });
 
         for (const owner of owners) {
@@ -968,17 +1067,25 @@ router.post(
             sendMail({
               to: owner.user.email,
               subject: `Reorder Received: ${supplier.name}`,
-              html: getReceiptEmailTemplate(store.name, { count: fulfilledItems.length }, infoHtml)
-            }).catch(e => console.error("Email failed", e));
+              html: getReceiptEmailTemplate(
+                store.name,
+                { count: fulfilledItems.length },
+                infoHtml,
+              ),
+            }).catch((e) => console.error("Email failed", e));
           }
         }
       }
 
-      return sendSuccess(res, "Reorder fulfilled and inventory created", result);
+      return sendSuccess(
+        res,
+        "Reorder fulfilled and inventory created",
+        result,
+      );
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 export default router;

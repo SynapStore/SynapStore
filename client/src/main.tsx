@@ -64,7 +64,9 @@ createRoot(document.getElementById("root")!).render(
             path="/store/dashboard"
             element={
               <RequireAuth>
-                <RoleGuard allowedRoles={["STORE_OWNER", "USER", "MANAGER", "READ_ONLY"]}>
+                <RoleGuard
+                  allowedRoles={["STORE_OWNER", "USER", "MANAGER", "READ_ONLY"]}
+                >
                   <StoreOwnerDashboard />
                 </RoleGuard>
               </RequireAuth>
@@ -76,7 +78,9 @@ createRoot(document.getElementById("root")!).render(
             path="/dashboard"
             element={
               <RequireAuth>
-                <RoleGuard allowedRoles={["STORE_OWNER", "USER", "MANAGER", "READ_ONLY"]}>
+                <RoleGuard
+                  allowedRoles={["STORE_OWNER", "USER", "MANAGER", "READ_ONLY"]}
+                >
                   <DashboardLayout />
                 </RoleGuard>
               </RequireAuth>
@@ -97,12 +101,10 @@ createRoot(document.getElementById("root")!).render(
             }
           />
 
-
           <Route path="/payment/success" element={<PaymentSuccess />} />
           <Route path="/payment/failure" element={<PaymentFailure />} />
-
         </Routes>
       </BrowserRouter>
     </AuthProvider>
-  </RecoilRoot>
+  </RecoilRoot>,
 );

@@ -2,7 +2,10 @@
 import { Router } from "express";
 import { generateOtp, getOtpExpiryDate } from "../../../lib/otp";
 import { sendMail } from "../../../lib/mailer";
-import { getOtpEmailTemplate, getNotificationEmailTemplate } from "../../../lib/emailTemplates";
+import {
+  getOtpEmailTemplate,
+  getNotificationEmailTemplate,
+} from "../../../lib/emailTemplates";
 
 import { hashPassword, comparePassword, signJwt } from "../../../lib/auth";
 import { z } from "zod";
@@ -28,27 +31,28 @@ const router = Router();
 async function verifyTurnstileToken(token: string): Promise<boolean> {
   const SECRET_KEY = process.env.CLOUDFLARE_SECRET_KEY;
   if (!SECRET_KEY) {
-      console.warn("CLOUDFLARE_SECRET_KEY not set - skipping captcha verification");
-      return true; // fail open if config missing
+    console.warn(
+      "CLOUDFLARE_SECRET_KEY not set - skipping captcha verification",
+    );
+    return true; // fail open if config missing
   }
 
   try {
     const formData = new URLSearchParams();
-    formData.append('secret', SECRET_KEY);
-    formData.append('response', token);
+    formData.append("secret", SECRET_KEY);
+    formData.append("response", token);
 
     const result = await axios.post(
-      'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-      formData
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      formData,
     );
-    
+
     return result.data.success === true;
   } catch (err) {
     console.error("Turnstile verification failed:", err);
     return false;
   }
 }
-
 
 // encrypted fields stored with crypto$.encryptCell / encryptCellDeterministic
 const ENCRYPTED_FIELDS = ["username", "email", "imageUrl"];
@@ -103,7 +107,7 @@ async function findUserByEmail(email: string) {
 
   // If not found, try finding by raw email (if extension is on/transparent or field is plaintext)
   if (!row) {
-     row = await prisma.user.findUnique({
+    row = await prisma.user.findUnique({
       where: { email }, // Prisma extension *might* encrypt this under the hood if active
       select: {
         id: true,
@@ -129,10 +133,10 @@ async function findUserByEmail(email: string) {
   decrypted.email = crypto$.safeDecryptCell(row.email);
   decrypted.username = crypto$.safeDecryptCell(row.username);
   decrypted.imageUrl = crypto$.safeDecryptCell(row.imageUrl);
-  
+
   // Double check: if input email matches decrypted email, we found the right user
   if (decrypted.email !== email) {
-    // Edge case: Hash collision or wrong user found? 
+    // Edge case: Hash collision or wrong user found?
     // Usually harmless if unique constraint holds, but ensuring safety.
     return null;
   }
@@ -155,7 +159,7 @@ const resendLimiter = rateLimiter({
   burstWindowMs: 60 * 60 * 1000,
   burstMax: 5,
   keyGenerator: (req) =>
-    req.body?.email ? String(req.body.email).toLowerCase() : req.ip ?? null,
+    req.body?.email ? String(req.body.email).toLowerCase() : (req.ip ?? null),
 });
 
 const signinIpLimiter = rateLimiter({
@@ -178,7 +182,7 @@ const verifyLimiter = rateLimiter({
   windowMs: 60 * 1000,
   max: 5,
   keyGenerator: (req) =>
-    req.body?.email ? String(req.body.email).toLowerCase() : req.ip ?? null,
+    req.body?.email ? String(req.body.email).toLowerCase() : (req.ip ?? null),
 });
 
 /* Helpers - OTP model interaction
@@ -189,7 +193,7 @@ async function createOtpForUser(
   userId: string | null,
   email: string,
   otpPlain: string,
-  expiresAt: Date
+  expiresAt: Date,
 ) {
   // Pass plaintext; middleware handles encryption
   // phone uses deterministic (lookup), otpHash uses randomized (secure)
@@ -197,7 +201,7 @@ async function createOtpForUser(
     data: {
       userId: userId ?? undefined,
       storeId: undefined,
-      phone: email,     // middleware -> encryptCellDeterministic
+      phone: email, // middleware -> encryptCellDeterministic
       otpHash: otpPlain, // middleware -> encryptCell
       salt: "",
       expiresAt,
@@ -242,14 +246,19 @@ router.post(
       if (process.env.CLOUDFLARE_SECRET_KEY && captchaToken) {
         const isHuman = await verifyTurnstileToken(captchaToken);
         if (!isHuman) {
-           return sendError(res, "Captcha verification failed", 400);
+          return sendError(res, "Captcha verification failed", 400);
         }
       }
 
       // check duplicates via deterministic encryption lookups
       const existingEmail = await findUserByEmail(email);
       if (existingEmail) {
-        return sendError(res, "It looks like this email is already registered with us.", 409, { code: "user_exists" });
+        return sendError(
+          res,
+          "It looks like this email is already registered with us.",
+          409,
+          { code: "user_exists" },
+        );
       }
 
       // check username duplicate (deterministic)
@@ -259,7 +268,12 @@ router.post(
         select: { id: true },
       });
       if (existingUsernameRow) {
-        return sendError(res, "That username is already taken. Please try another one.", 409, { code: "username_taken" });
+        return sendError(
+          res,
+          "That username is already taken. Please try another one.",
+          409,
+          { code: "username_taken" },
+        );
       }
 
       // prepare data
@@ -272,9 +286,9 @@ router.post(
         userRow = await prisma.user.create({
           data: {
             username: username, // plaintext, middleware encrypts deterministically
-            email: email,       // plaintext, middleware encrypts deterministically
+            email: email, // plaintext, middleware encrypts deterministically
             passwordHash: hashed,
-            globalRole: "READ_ONLY"
+            globalRole: "READ_ONLY",
             // isverified defaults to false per schema
           },
           select: { id: true, username: true, email: true },
@@ -304,23 +318,31 @@ router.post(
       } catch (mailErr: any) {
         console.error("Failed to send OTP email:", mailErr);
         // Clean up OTP to avoid dead state if possible, or just fail
-        return sendError(res, "Failed to send verification email. Please try again later.", 502);
+        return sendError(
+          res,
+          "Failed to send verification email. Please try again later.",
+          502,
+        );
       }
 
       // Prisma extension automatically decrypts fields
-      return sendSuccess(res, "Registration successful. OTP sent to your email.", {
-        user: {
-          id: userRow.id,
-          username: userRow.username, // decent chance this is already decrypted by the extension
-          email: email,
-          imageUrl: null, 
+      return sendSuccess(
+        res,
+        "Registration successful. OTP sent to your email.",
+        {
+          user: {
+            id: userRow.id,
+            username: userRow.username, // decent chance this is already decrypted by the extension
+            email: email,
+            imageUrl: null,
+          },
         },
-      }, 201);
-
+        201,
+      );
     } catch (err: any) {
       next(err);
     }
-  }
+  },
 );
 
 /* Resend OTP */
@@ -351,9 +373,19 @@ router.post(
       const email = parsed.data.email.toLowerCase();
 
       const user = await findUserByEmail(email);
-      if (!user) return sendError(res, "We couldn't find an account with that email address.", 404);
+      if (!user)
+        return sendError(
+          res,
+          "We couldn't find an account with that email address.",
+          404,
+        );
       if (user.isverified) {
-        return sendError(res, "Your email is already all set and verified!", 400, { code: "email_already_verified" });
+        return sendError(
+          res,
+          "Your email is already all set and verified!",
+          400,
+          { code: "email_already_verified" },
+        );
       }
       // Strict server-side rate limit per email:
       // allow only one unused OTP created per 60 seconds.
@@ -370,12 +402,17 @@ router.post(
       const MIN_SECONDS = 60;
       if (latestOtp && latestOtp.createdAt) {
         const ageSeconds = Math.floor(
-          (Date.now() - new Date(latestOtp.createdAt).getTime()) / 1000
+          (Date.now() - new Date(latestOtp.createdAt).getTime()) / 1000,
         );
         if (ageSeconds < MIN_SECONDS) {
           const retryAfter = MIN_SECONDS - ageSeconds;
           res.setHeader("Retry-After", String(retryAfter));
-          return sendError(res, `Please wait ${retryAfter} second(s) before requesting another OTP`, 429, { code: "otp_rate_limited", retryAfter });
+          return sendError(
+            res,
+            `Please wait ${retryAfter} second(s) before requesting another OTP`,
+            429,
+            { code: "otp_rate_limited", retryAfter },
+          );
         }
       }
 
@@ -395,15 +432,19 @@ router.post(
           html: getOtpEmailTemplate(otp),
         });
       } catch (mailErr: any) {
-         console.error("Failed to send resend OTP email:", mailErr);
-         return sendError(res, "Failed to send verification email. Please try again later.", 502);
+        console.error("Failed to send resend OTP email:", mailErr);
+        return sendError(
+          res,
+          "Failed to send verification email. Please try again later.",
+          502,
+        );
       }
 
       return sendSuccess(res, "OTP resent successfully");
     } catch (err: any) {
       next(err);
     }
-  }
+  },
 );
 
 /* Signin */
@@ -440,35 +481,62 @@ router.post(
       if (process.env.CLOUDFLARE_SECRET_KEY && captchaToken) {
         const isHuman = await verifyTurnstileToken(captchaToken);
         if (!isHuman) {
-           return sendError(res, "Captcha verification failed", 400);
+          return sendError(res, "Captcha verification failed", 400);
         }
       }
 
       const user = await findUserByEmail(email);
-      if (!user) return sendError(res, "It looks like you don't have an account with us yet.", 404, { code: "user_not_found" });
+      if (!user)
+        return sendError(
+          res,
+          "It looks like you don't have an account with us yet.",
+          404,
+          { code: "user_not_found" },
+        );
 
       if (!user.isverified) {
-        return sendError(res, "Please check your inbox to verify your email before signing in.", 403, { code: "email_not_verified" });
+        return sendError(
+          res,
+          "Please check your inbox to verify your email before signing in.",
+          403,
+          { code: "email_not_verified" },
+        );
       }
 
       if (!user.isActive) {
-        return sendError(res, "We've placed a temporary hold on this account. Please contact support.", 403, { code: "user_not_active" });
+        return sendError(
+          res,
+          "We've placed a temporary hold on this account. Please contact support.",
+          403,
+          { code: "user_not_active" },
+        );
       }
 
       if (!user.passwordHash) {
-          // User exists but has no password (e.g. Google Auth only)
-          return sendError(res, "This account uses social login. Please sign in with Google.", 400, { code: "social_login_required" });
+        // User exists but has no password (e.g. Google Auth only)
+        return sendError(
+          res,
+          "This account uses social login. Please sign in with Google.",
+          400,
+          { code: "social_login_required" },
+        );
       }
 
       const ok = await comparePassword(password, user.passwordHash);
-      if (!ok) return sendError(res, "The password you entered doesn't match our records.", 401, { code: "invalid_password" });
+      if (!ok)
+        return sendError(
+          res,
+          "The password you entered doesn't match our records.",
+          401,
+          { code: "invalid_password" },
+        );
 
       // Parallel fetching for speed
       const [supplier, storesEntry] = await Promise.all([
         // Fetch supplier info
         prisma.supplier.findFirst({
           where: { userId: user.id },
-          select: { id: true, name: true, storeId: true, isActive: true }
+          select: { id: true, name: true, storeId: true, isActive: true },
         }),
         // Fetch store roles
         prisma.userStoreRole.findMany({
@@ -486,13 +554,13 @@ router.post(
               },
             },
           },
-        })
+        }),
       ]);
 
       // Determine effective store ID for token if single store
       let tokenStoreId = "";
       if (storesEntry.length === 1) {
-          tokenStoreId = storesEntry[0].store.id;
+        tokenStoreId = storesEntry[0].store.id;
       }
 
       const tokenPayload: any = {
@@ -500,7 +568,7 @@ router.post(
         email,
         globalRole: user.globalRole ?? null,
         storeId: tokenStoreId,
-        supplierId: supplier ? supplier.id : ""
+        supplierId: supplier ? supplier.id : "",
       };
 
       const token = signJwt(tokenPayload);
@@ -518,11 +586,14 @@ router.post(
         effectiveStore: null,
         stores: [], // will fill this
         role_data: {
-             role: user.globalRole === 'SUPERADMIN' ? 'SUPER_ADMIN' : (user.globalRole || "READ_ONLY"),
-             user_id: user.id,
-             store_id: null,
-             supplier_id: null
-        }
+          role:
+            user.globalRole === "SUPERADMIN"
+              ? "SUPER_ADMIN"
+              : user.globalRole || "READ_ONLY",
+          user_id: user.id,
+          store_id: null,
+          supplier_id: null,
+        },
       };
 
       // if SUPERADMIN, bypass store checks and return global admin context
@@ -537,25 +608,26 @@ router.post(
             "New Superadmin Sign-In",
             `A new sign-in to your superadmin account occurred at ${new Date().toLocaleString()}.<br/><br/>
              IP Address: ${req.ip}<br/>
-             User Agent: ${req.headers["user-agent"] || "Unknown"}`
+             User Agent: ${req.headers["user-agent"] || "Unknown"}`,
           ),
-        }).catch(e => console.error("Failed to send superadmin signin alert", e));
+        }).catch((e) =>
+          console.error("Failed to send superadmin signin alert", e),
+        );
 
         return sendSuccess(res, "Signed in as Superadmin", responseData);
-      }
-      else if (user.globalRole === "SUPPLIER") {
+      } else if (user.globalRole === "SUPPLIER") {
         // supplier variable already fetched above
-        
+
         responseData.user.globalRole = "SUPPLIER";
         responseData.needsStoreSetup = false;
         responseData.needsStoreSelection = false;
         responseData.supplier = supplier;
         responseData.suppliers = supplier ? [supplier] : [];
-        
+
         if (supplier) {
-            responseData.role_data.supplier_id = supplier.id;
+          responseData.role_data.supplier_id = supplier.id;
         }
-        
+
         // EMAIL NOTIFICATION: Supplier Sign-in
         sendMail({
           to: email,
@@ -564,20 +636,25 @@ router.post(
             "New Supplier Sign-In",
             `A new sign-in to your supplier account occurred at ${new Date().toLocaleString()}.<br/><br/>
              IP Address: ${req.ip}<br/>
-             User Agent: ${req.headers["user-agent"] || "Unknown"}`
+             User Agent: ${req.headers["user-agent"] || "Unknown"}`,
           ),
-        }).catch(e => console.error("Failed to send supplier signin alert", e));
+        }).catch((e) =>
+          console.error("Failed to send supplier signin alert", e),
+        );
 
         return sendSuccess(res, "Signed in as Supplier", responseData);
-      }
-      else {
+      } else {
         // stores already fetched as storesEntry
         const stores = storesEntry;
 
         // NO STORE → must create one
         if (stores.length === 0) {
           responseData.needsStoreSetup = true;
-          return sendSuccess(res, "Signed in. Store setup required.", responseData);
+          return sendSuccess(
+            res,
+            "Signed in. Store setup required.",
+            responseData,
+          );
         }
 
         // ONE STORE → use directly
@@ -587,9 +664,9 @@ router.post(
             ...s.store,
             roles: [s.role],
           };
-          
-          if (s.role === 'STORE_OWNER') {
-              responseData.role_data.store_id = s.store.id;
+
+          if (s.role === "STORE_OWNER") {
+            responseData.role_data.store_id = s.store.id;
           }
 
           // EMAIL NOTIFICATION: Sign-in
@@ -600,22 +677,28 @@ router.post(
               "New Sign-In Detected",
               `A new sign-in to your account occurred at ${new Date().toLocaleString()}.<br/><br/>
                IP Address: ${req.ip}<br/>
-               User Agent: ${req.headers["user-agent"] || "Unknown"}`
+               User Agent: ${req.headers["user-agent"] || "Unknown"}`,
             ),
-          }).catch(e => console.error("Failed to send signin alert email", e));
+          }).catch((e) =>
+            console.error("Failed to send signin alert email", e),
+          );
 
-           return sendSuccess(res, "Welcome back! You're successfully signed in.", responseData);
+          return sendSuccess(
+            res,
+            "Welcome back! You're successfully signed in.",
+            responseData,
+          );
         }
 
         // (future support) MULTIPLE STORES → frontend must show switcher
         responseData.stores = stores; // maps to store names
         responseData.needsStoreSelection = true;
-        
-        const ownedStore = stores.find(s => s.role === 'STORE_OWNER');
+
+        const ownedStore = stores.find((s) => s.role === "STORE_OWNER");
         if (ownedStore) {
-             responseData.role_data.store_id = ownedStore.store.id;
+          responseData.role_data.store_id = ownedStore.store.id;
         }
-        
+
         // EMAIL NOTIFICATION: New Sign-in
         sendMail({
           to: email,
@@ -624,17 +707,20 @@ router.post(
             "New Sign-In Detected",
             `A new sign-in to your account occurred at ${new Date().toLocaleString()}.<br/><br/>
              IP Address: ${req.ip}<br/>
-             User Agent: ${req.headers["user-agent"] || "Unknown"}`
+             User Agent: ${req.headers["user-agent"] || "Unknown"}`,
           ),
-        }).catch(e => console.error("Failed to send signin alert email", e));
+        }).catch((e) => console.error("Failed to send signin alert email", e));
 
-        return sendSuccess(res, "Signed in. Please select a store.", responseData);
+        return sendSuccess(
+          res,
+          "Signed in. Please select a store.",
+          responseData,
+        );
       }
-
     } catch (err: any) {
       next(err);
     }
-  }
+  },
 );
 
 /* Verify OTP */
@@ -664,7 +750,12 @@ router.post(
       const email = parsed.data.email.toLowerCase();
 
       const user = await findUserByEmail(email);
-      if (!user) return sendError(res, "We couldn't find an account with that email address.", 404);
+      if (!user)
+        return sendError(
+          res,
+          "We couldn't find an account with that email address.",
+          404,
+        );
 
       // fetch latest unused OTP rows for this contact (encrypted phone)
       const encPhone = crypto$.encryptCellDeterministic(email);
@@ -678,7 +769,11 @@ router.post(
       });
 
       if (!otpRow)
-        return sendError(res, "We couldn't find a pending OTP, or it may have expired. Please request a new one.", 400);
+        return sendError(
+          res,
+          "We couldn't find a pending OTP, or it may have expired. Please request a new one.",
+          400,
+        );
 
       // decrypt stored otpHash then compare
       let storedOtpPlain: string | null = null;
@@ -700,27 +795,41 @@ router.post(
             where: { id: otpRow.id },
             data: { attempts: otpRow.attempts + 1 },
           });
-        } catch (_e) { /* ignore */ }
-        return sendError(res, "That code doesn't look right. Please try again.", 400);
+        } catch (_e) {
+          /* ignore */
+        }
+        return sendError(
+          res,
+          "That code doesn't look right. Please try again.",
+          400,
+        );
       }
 
       // mark OTP as used and set user's isverified = true
       try {
-        await prisma.$transaction(async (tx) => {
-          await tx.otp.update({
-            where: { id: otpRow.id },
-            data: { used: true },
-          });
-          // update user verification - prefer userId from otp row if present
-          await tx.user.update({
-            where: { id: otpRow.userId ?? user.id },
-            data: { isverified: true },
-          });
-        }, { timeout: 45000 });
+        await prisma.$transaction(
+          async (tx) => {
+            await tx.otp.update({
+              where: { id: otpRow.id },
+              data: { used: true },
+            });
+            // update user verification - prefer userId from otp row if present
+            await tx.user.update({
+              where: { id: otpRow.userId ?? user.id },
+              data: { isverified: true },
+            });
+          },
+          { timeout: 45000 },
+        );
       } catch (pErr: any) {
         console.error("Prisma mark OTP used / verify user error:", pErr);
         // if transaction failed, still respond success but warn
-         return sendSuccess(res, "OTP verified (state warning: failed to persist used status)", null, 200);
+        return sendSuccess(
+          res,
+          "OTP verified (state warning: failed to persist used status)",
+          null,
+          200,
+        );
       }
 
       // Fire notification asynchronously
@@ -729,21 +838,23 @@ router.post(
 
       // EMAIL NOTIFICATION: OTP Verified
       if (email) {
-          sendMail({
-            to: email,
-            subject: "Security Alert: Email Verified",
-            html: getNotificationEmailTemplate(
-              "Email Verified Successfully",
-              `Your email address was successfully verified at ${new Date().toLocaleString()}.`
-            ),
-          }).catch(e => console.error("Failed to send verification success email", e));
+        sendMail({
+          to: email,
+          subject: "Security Alert: Email Verified",
+          html: getNotificationEmailTemplate(
+            "Email Verified Successfully",
+            `Your email address was successfully verified at ${new Date().toLocaleString()}.`,
+          ),
+        }).catch((e) =>
+          console.error("Failed to send verification success email", e),
+        );
       }
 
       return sendSuccess(res, "OTP verified successfully");
     } catch (err: any) {
       next(err);
     }
-  }
+  },
 );
 
 export default router;

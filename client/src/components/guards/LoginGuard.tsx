@@ -36,4 +36,3 @@ export default function LoginGuard({ children }: LoginGuardProps) {
   // Not authenticated -> render login UI (children)
   return <>{children}</>;
 }
-

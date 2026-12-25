@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X, Bell, ExternalLink } from "lucide-react";
 // React imports removed, assuming implicit React environment or not needed
 
-
 export interface Notification {
   id: string;
   title: string;
@@ -17,7 +16,10 @@ interface ToastContainerProps {
   onDismiss: (id: string) => void;
 }
 
-export const NotificationToastContainer = ({ notifications, onDismiss }: ToastContainerProps) => {
+export const NotificationToastContainer = ({
+  notifications,
+  onDismiss,
+}: ToastContainerProps) => {
   return (
     <div className="fixed top-4 right-4 z-50 flex flex-col gap-3 pointer-events-none">
       <AnimatePresence mode="popLayout">
@@ -33,20 +35,28 @@ export const NotificationToastContainer = ({ notifications, onDismiss }: ToastCo
             <div className="p-4">
               <div className="flex items-start gap-3">
                 {n.image ? (
-                  <img src={n.image} alt="" className="w-10 h-10 rounded-lg object-cover bg-slate-100" />
+                  <img
+                    src={n.image}
+                    alt=""
+                    className="w-10 h-10 rounded-lg object-cover bg-slate-100"
+                  />
                 ) : (
                   <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/20">
                     <Bell className="w-5 h-5 text-white" />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <h4 className="text-sm font-bold text-slate-800 leading-tight mb-1">{n.title}</h4>
-                  <p className="text-xs text-slate-500 leading-relaxed line-clamp-3">{n.message}</p>
-                  
+                  <h4 className="text-sm font-bold text-slate-800 leading-tight mb-1">
+                    {n.title}
+                  </h4>
+                  <p className="text-xs text-slate-500 leading-relaxed line-clamp-3">
+                    {n.message}
+                  </p>
+
                   {n.link && (
-                    <a 
-                      href={n.link} 
-                      target="_blank" 
+                    <a
+                      href={n.link}
+                      target="_blank"
                       rel="noreferrer"
                       className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
                     >

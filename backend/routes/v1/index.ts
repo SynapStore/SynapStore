@@ -10,8 +10,6 @@ import adminRouter from "./admin/admin";
 import userRouter from "./user/user";
 // import { ensureAdmin } from "../../lib/init-admin";
 
-
-
 const v1Router = Router();
 
 /**
@@ -23,14 +21,15 @@ const v1Router = Router();
  *  - 200: { version: "v1", status: "ok" }
  */
 
-
 // ensureAdmin();
 import { sendSuccess } from "../../lib/api";
 
 v1Router.get("/", (_req, res) => {
-  return sendSuccess(res, "API V1 Health Check", { version: "v1", status: "ok" });
+  return sendSuccess(res, "API V1 Health Check", {
+    version: "v1",
+    status: "ok",
+  });
 });
-
 
 v1Router.use("/auth", authRouter);
 v1Router.use("/oauth/google", googleRouter);

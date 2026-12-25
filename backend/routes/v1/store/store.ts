@@ -6,7 +6,13 @@ import { z } from "zod";
 
 import { sendMail } from "../../../lib/mailer";
 import { getNotificationEmailTemplate } from "../../../lib/emailTemplates";
-import { sendSuccess, sendError, handleZodError, handlePrismaError, sendInternalError } from "../../../lib/api";
+import {
+  sendSuccess,
+  sendError,
+  handleZodError,
+  handlePrismaError,
+  sendInternalError,
+} from "../../../lib/api";
 import { notificationQueue } from "../../../lib/queue";
 import { sendNotification } from "../../../lib/notification";
 
@@ -23,7 +29,7 @@ const createStoreSchema = z.object({
 /**
  * POST /v1/store/create
  * Description: Creates a new store for the authenticated user.
- * Headers: 
+ * Headers:
  *  - Authorization: Bearer <token>
  * Body:
  *  - name: string (min 2 chars)
@@ -55,11 +61,11 @@ Storerouter.post(
         currency = "INR",
       } = parsed.data;
 
-
       if (await prisma.store.findUnique({ where: { slug } })) {
-        return sendError(res, "Store already exists", 409, { code: "store_exists" });
+        return sendError(res, "Store already exists", 409, {
+          code: "store_exists",
+        });
       }
-
 
       await prisma.user.update({
         where: { id: req.user.id },
@@ -101,7 +107,8 @@ Storerouter.post(
       }
 
       // usage of rawFrontendUrl (kept for consistency if needed later)
-      const rawFrontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+      const rawFrontendUrl =
+        process.env.FRONTEND_URL || "http://localhost:5173";
       const frontendUrl = rawFrontendUrl.replace(/\/$/, "");
 
       // EMAIL NOTIFICATION: Store Created
@@ -113,25 +120,34 @@ Storerouter.post(
             "Store Created Successfully",
             `Congratulations! Your store "<strong>${store.name}</strong>" has been successfully created.<br/><br/>
              You can now access your dashboard to start managing your inventory and sales.<br/><br/>
-             <a href="${frontendUrl}/stores/${store.slug}" style="background:#3b82f6;color:white;padding:10px 20px;text-decoration:none;border-radius:5px;">Go to Dashboard</a>`
+             <a href="${frontendUrl}/stores/${store.slug}" style="background:#3b82f6;color:white;padding:10px 20px;text-decoration:none;border-radius:5px;">Go to Dashboard</a>`,
           ),
-        }).catch(e => console.error("Failed to send store creation email", e));
+        }).catch((e) =>
+          console.error("Failed to send store creation email", e),
+        );
       }
 
       // 3) Return effectiveStore for dashboard boot
-      return sendSuccess(res, "Store created successfully", {
-        effectiveStore: {
-          ...store,
-          roles: ["STORE_OWNER"],
+      return sendSuccess(
+        res,
+        "Store created successfully",
+        {
+          effectiveStore: {
+            ...store,
+            roles: ["STORE_OWNER"],
+          },
         },
-      }, 201);
+        201,
+      );
     } catch (err: any) {
       if (err.code === "P2002") {
-        return sendError(res, "Store with this slug already exists", 409, { code: "store_exists" });
+        return sendError(res, "Store with this slug already exists", 409, {
+          code: "store_exists",
+        });
       }
       return sendInternalError(res, err, "Failed to create store");
     }
-  }
+  },
 );
 
 export default Storerouter;
