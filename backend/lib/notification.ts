@@ -1,8 +1,6 @@
 import axios from "axios";
 
-const NOTIFICATION_SERVICE_URL =
-  process.env.NOTIFICATION_SERVICE_URL ||
-  "https://notification-service-synapstore.vercel.app";
+const NOTIFICATION_SERVICE_URL = process.env.NOTIFICATION_SERVICE_URL || "";
 
 interface NotificationButton {
   label: string;
@@ -23,6 +21,9 @@ interface NotifyPayload {
  * This triggers both In-App SSE and Web Push.
  */
 export async function sendNotification(payload: NotifyPayload) {
+  if (!NOTIFICATION_SERVICE_URL) {
+    return null;
+  }
   try {
     const response = await axios.post(
       `${NOTIFICATION_SERVICE_URL}/notify`,

@@ -1,19 +1,9 @@
 {
-  "version": 2,
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/api/v1/(.*)",
+      "source": "/(.*)",
       "destination": "/api/index.ts"
-    },
-    {
-        "source": "/(health|)",
-        "destination": "/api/index.ts"
-    }
-  ],
-  "crons": [
-    {
-      "path": "/api/v1/cron/stock-alerts",
-      "schedule": "0 9 * * *"
     }
   ]
 }

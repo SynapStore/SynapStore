@@ -165,6 +165,8 @@ const GoogleSignInButton: React.FC<{
     }
   };
 
+  if (!googleClientId) return null;
+
   return (
     <div
       className={`min-h-[50px] flex justify-center w-full transition-opacity ${disabled ? "opacity-50 pointer-events-none" : ""}`}
@@ -175,10 +177,10 @@ const GoogleSignInButton: React.FC<{
           onClick={manualSignIn}
           type="button"
           disabled={disabled}
-          className="w-[240px] flex items-center justify-center gap-3 bg-white border border-gray-200 text-gray-700 py-3 rounded-full font-medium hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm hover:shadow-md active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full flex items-center justify-center gap-3 bg-white border border-gray-200 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm hover:shadow-md active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <FcGoogle className="w-5 h-5" />
-          <span className="text-sm cursor-pointer">Continue with Google</span>
+          <span className="text-sm">Continue with Google</span>
         </button>
       )}
     </div>
@@ -216,8 +218,10 @@ const Login: React.FC = () => {
   const [captchaErrorCount, setCaptchaErrorCount] = useState(0);
   const CLOUDFLARE_SITE_KEY = import.meta.env.VITE_CLOUDFLARE_SITE_KEY || "";
 
+  const captchaRequired = Boolean(CLOUDFLARE_SITE_KEY);
   const isCaptchaBypassed = captchaErrorCount >= 5;
-  const isFormEnabled = !!captchaToken || isCaptchaBypassed;
+  const isFormEnabled =
+    !captchaRequired || !!captchaToken || isCaptchaBypassed;
 
   const googleClientId = getGoogleClientId();
 
@@ -277,8 +281,8 @@ const Login: React.FC = () => {
 
   // UPDATE: Logic to check bypass
   const register = async () => {
-    if (!captchaToken && !isCaptchaBypassed) {
-      toast.error("Please verify that you are human");
+    if (captchaRequired && !captchaToken && !isCaptchaBypassed) {
+      toast.error("Complete the captcha before creating an account.");
       return;
     }
     setLoading(true);
@@ -307,8 +311,8 @@ const Login: React.FC = () => {
   };
 
   const signin = async () => {
-    if (!captchaToken && !isCaptchaBypassed) {
-      toast.error("Please verify that you are human");
+    if (captchaRequired && !captchaToken && !isCaptchaBypassed) {
+      toast.error("Complete the captcha before signing in.");
       return;
     }
     setLoading(true);
@@ -541,11 +545,11 @@ const Login: React.FC = () => {
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ delay: 0.2, duration: 0.5 }}
               >
-                <h1 className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">
-                  SynapStore
+                <h1 className="text-3xl font-bold text-slate-900">
+                  MedLedger
                 </h1>
                 <p className="text-slate-500 mt-2 text-sm">
-                  Empowering your business with intelligence
+                  Sign in to manage batch stock, expiry, and supplier requests.
                 </p>
               </motion.div>
             </div>
@@ -717,22 +721,26 @@ const Login: React.FC = () => {
                     </button>
                   </form>
 
-                  <div className="my-6 flex items-center gap-4">
-                    <div className="h-px bg-gray-200 flex-1" />
-                    <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      Or continue with
-                    </span>
-                    <div className="h-px bg-gray-200 flex-1" />
-                  </div>
+                  {googleClientId ? (
+                    <>
+                      <div className="my-6 flex items-center gap-4">
+                        <div className="h-px bg-gray-200 flex-1" />
+                        <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+                          Or continue with
+                        </span>
+                        <div className="h-px bg-gray-200 flex-1" />
+                      </div>
 
-                  <GoogleSignInButton
-                    googleClientId={googleClientId}
-                    onCredential={(cred) =>
-                      handleGoogleCredential(cred).catch(() => {})
-                    }
-                    onError={(msg) => toast.error(msg)}
-                    disabled={loading || !isFormEnabled}
-                  />
+                      <GoogleSignInButton
+                        googleClientId={googleClientId}
+                        onCredential={(cred) =>
+                          handleGoogleCredential(cred).catch(() => {})
+                        }
+                        onError={(msg) => toast.error(msg)}
+                        disabled={loading || !isFormEnabled}
+                      />
+                    </>
+                  ) : null}
 
                   <div className="mt-8 text-center">
                     <p className="text-sm text-gray-500">
@@ -756,7 +764,7 @@ const Login: React.FC = () => {
 
           <div className="mt-6 text-center">
             <p className="text-xs text-slate-400">
-              &copy; {new Date().getFullYear()} SynapStore. All rights reserved.
+              &copy; {new Date().getFullYear()} MedLedger
             </p>
           </div>
         </motion.div>

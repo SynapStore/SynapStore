@@ -8,6 +8,7 @@ import remarkGfm from "remark-gfm";
 import { useRecoilValue } from "recoil";
 import { authState } from "../state/auth";
 import { sendChatMessage } from "../lib/api/chat";
+import { getAssistantUrl } from "../lib/config";
 
 interface Message {
   id: string;
@@ -25,7 +26,12 @@ export const ChatbotWidget = () => {
 
   // Hide on Store Create page and when logged out. The guards live in this
   // wrapper so the hooks in ChatbotWidgetInner always run in the same order.
-  if (location.pathname === "/store/create" || !isAuthenticated) return null;
+  if (
+    location.pathname === "/store/create" ||
+    !isAuthenticated ||
+    !getAssistantUrl()
+  )
+    return null;
   return <ChatbotWidgetInner />;
 };
 

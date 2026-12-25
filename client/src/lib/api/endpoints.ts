@@ -1,5 +1,6 @@
 import { client } from "./client";
 import axios from "axios";
+import { getForecastUrl } from "../config";
 import type {
   User,
   AuthResponse,
@@ -12,15 +13,15 @@ import type {
 // --- Auth ---
 export const authApi = {
   register: (data: { username: string; email: string; password: string }) =>
-    client.post("/auth/register", data),
+    client.post("auth/register", data),
 
   signin: (data: { email: string; password: string }) =>
-    client.post<AuthResponse>("/auth/signin", data),
+    client.post<AuthResponse>("auth/signin", data),
 
   verifyOtp: (data: { email: string; otp: string }) =>
-    client.post("/auth/verify-otp", data),
+    client.post("auth/verify-otp", data),
 
-  resendOtp: (data: { email: string }) => client.post("/auth/resend-otp", data),
+  resendOtp: (data: { email: string }) => client.post("auth/resend-otp", data),
 };
 
 // --- Store ---
@@ -32,7 +33,7 @@ export const storeApi = {
     currency?: string;
   }) =>
     client.post<{ success: boolean; effectiveStore: Store }>(
-      "/store/create",
+      "store/create",
       data,
     ),
 };
@@ -43,45 +44,45 @@ export const dashboardApi = {
     client.get<{
       success: boolean;
       data: { user: User; store: Store; roles: string[] };
-    }>("api/v1/dashboard/store"),
+    }>("dashboard/store"),
   getBootstrap: (params?: any) =>
-    client.get<{ success: boolean; data: any }>("api/v1/dashboard/bootstrap", {
+    client.get<{ success: boolean; data: any }>("dashboard/bootstrap", {
       params,
     }),
   getFeaturedMedicine: () =>
     client.get<{ success: boolean; data: { medicine: any } }>(
-      "api/v1/dashboard/featured-medicine",
+      "dashboard/featured-medicine",
     ),
   checkSlugAvailability: (slug: string) =>
     client.get<{ success: boolean; data: { available: boolean } }>(
-      `api/v1/dashboard/check-slug/${slug}`,
+      `dashboard/check-slug/${slug}`,
     ),
 
   // Supplier Requests (Store Owner View)
   getSupplierRequests: () =>
     client.get<{ success: boolean; data: SupplierRequest[] }>(
-      "api/v1/dashboard/supplier-requests",
+      "dashboard/supplier-requests",
     ),
   acceptSupplierRequest: (id: string) =>
     client.post<{ success: boolean; message: string }>(
-      `api/v1/dashboard/${id}/accept`,
+      `dashboard/${id}/accept`,
     ),
   rejectSupplierRequest: (id: string) =>
     client.post<{ success: boolean; message: string }>(
-      `api/v1/dashboard/${id}/reject`,
+      `dashboard/${id}/reject`,
     ),
   createSupplierRequest: (data: { supplierId: string; message?: string }) =>
     client.post<{ success: boolean; data: SupplierRequest }>(
-      "api/v1/dashboard/supplier-requests",
+      "dashboard/supplier-requests",
       data,
     ),
   disconnectSupplier: (supplierId: string) =>
     client.delete<{ success: boolean; message: string }>(
-      `api/v1/dashboard/suppliers/${supplierId}`,
+      `dashboard/suppliers/${supplierId}`,
     ),
   suppliersDirectory: (q?: string) =>
     client.get<{ success: boolean; data: { suppliers: any[] } }>(
-      "api/v1/dashboard/suppliers-directory",
+      "dashboard/suppliers-directory",
       { params: { q } },
     ),
   getInventory: (params?: {
@@ -91,16 +92,16 @@ export const dashboardApi = {
     return?: boolean;
   }) =>
     client.get<{ success: boolean; data: { inventory: any[] } }>(
-      "api/v1/dashboard/inventory",
+      "dashboard/inventory",
       { params },
     ),
   getReorderSuggestions: () =>
     client.get<{ success: boolean; data: { suggestions: any[] } }>(
-      "api/v1/dashboard/reorder-suggestions",
+      "dashboard/reorder-suggestions",
     ),
   getReturnSuggestions: () =>
     client.get<{ success: boolean; data: { returns: any[] } }>(
-      "api/v1/dashboard/return-suggestions",
+      "dashboard/return-suggestions",
     ),
   reorder: (data: {
     supplierId: string;
@@ -109,17 +110,17 @@ export const dashboardApi = {
     type?: "REORDER" | "RETURN";
   }) =>
     client.post<{ success: boolean; data: { request: SupplierRequest } }>(
-      "api/v1/dashboard/reorder",
+      "dashboard/reorder",
       data,
     ),
   createReturn: (data: { supplierId: string; items: any[]; note?: string }) =>
     client.post<{ success: boolean; data: { request: SupplierRequest } }>(
-      "api/v1/dashboard/return",
+      "dashboard/return",
       data,
     ),
   searchMedicines: (q: string) =>
     client.get<{ success: boolean; data: { medicines: any[] } }>(
-      "api/v1/dashboard/medicines/search",
+      "dashboard/medicines/search",
       { params: { q } },
     ),
   checkoutSale: (
@@ -127,46 +128,51 @@ export const dashboardApi = {
     paymentMethod?: string,
   ) =>
     client.post(
-      "api/v1/dashboard/sales/checkout",
+      "dashboard/sales/checkout",
       { items, paymentMethod },
       { responseType: "blob" },
     ),
   getReceipts: () =>
     client.get<{ success: boolean; data: { receipts: any[] } }>(
-      "api/v1/dashboard/receipts",
+      "dashboard/receipts",
     ),
   getReceiptPDF: (id: string) =>
-    client.get(`api/v1/dashboard/receipts/${id}/pdf`, { responseType: "blob" }),
+    client.get(`dashboard/receipts/${id}/pdf`, { responseType: "blob" }),
   sendReceiptEmail: (id: string, email: string) =>
-    client.post(`api/v1/dashboard/receipts/${id}/email`, { email, saleId: id }),
+    client.post(`dashboard/receipts/${id}/email`, { email, saleId: id }),
   getInventoryForecast: (data: {
     store_id: string;
     medicine_id: string;
     horizon_days: number[];
-  }) =>
-    axios.post(
-      "https://anandvelpuri-zenith.hf.space/forecast/inventory",
-      data,
-      { headers: { "Content-Type": "application/json" } },
-    ),
+  }) => {
+    const forecastUrl = getForecastUrl();
+    if (!forecastUrl) {
+      return Promise.reject(
+        new Error("Forecasting is not configured for this deployment."),
+      );
+    }
+    return axios.post(`${forecastUrl}/forecast/inventory`, data, {
+      headers: { "Content-Type": "application/json" },
+    });
+  },
 };
 
 // --- Suppliers ---
 export const suppliersApi = {
   listGlobal: (q?: string) =>
     client.get<{ success: boolean; data: { suppliers: Supplier[] } }>(
-      "api/v1/supplier-requests/global",
+      "supplier-requests/global",
       { params: { q } },
     ),
   createGlobal: (data: Partial<Supplier>) =>
     client.post<{ success: boolean; data: { supplier: Supplier } }>(
-      "api/v1/supplier-requests/global",
+      "supplier-requests/global",
       data,
     ),
 
   getDiscoveryStores: () =>
     client.get<{ success: boolean; data: { stores: Store[] } }>(
-      "api/v1/supplier-requests/discovery",
+      "supplier-requests/discovery",
     ),
   createRequest: (data: {
     storeId: string;
@@ -174,7 +180,7 @@ export const suppliersApi = {
     message?: string;
   }) =>
     client.post<{ success: boolean; data: { request: SupplierRequest } }>(
-      "api/v1/supplier-requests",
+      "supplier-requests",
       data,
     ),
   getDetails: (supplierId?: string) =>
@@ -184,79 +190,79 @@ export const suppliersApi = {
         supplier: Supplier & { supplierStores?: { store: Store }[] };
         requests: SupplierRequest[];
       };
-    }>("api/v1/supplier-requests", { params: { supplierId } }),
+    }>("supplier-requests", { params: { supplierId } }),
   acceptRequest: (requestId: string) =>
     client.post<{ success: boolean; message: string }>(
-      `api/v1/supplier-requests/requests/${requestId}/accept`,
+      `supplier-requests/requests/${requestId}/accept`,
     ),
   rejectRequest: (requestId: string, reason?: string) =>
     client.post<{ success: boolean; message: string }>(
-      `api/v1/supplier-requests/requests/${requestId}/reject`,
+      `supplier-requests/requests/${requestId}/reject`,
       { reason },
     ),
   fulfillRequest: (requestId: string, data: { items: any[] }) =>
     client.post<{ success: boolean; data: any }>(
-      `api/v1/supplier-requests/requests/${requestId}/fulfill`,
+      `supplier-requests/requests/${requestId}/fulfill`,
       data,
     ),
   disconnectStore: (storeId: string) =>
     client.delete<{ success: boolean; message: string }>(
-      `api/v1/supplier-requests/stores/${storeId}`,
+      `supplier-requests/stores/${storeId}`,
     ),
 };
 
 // --- Admin ---
 export const adminApi = {
   getStats: () =>
-    client.get<{ success: boolean; data: AdminStats }>("api/v1/admin/stats"),
+    client.get<{ success: boolean; data: AdminStats }>("admin/stats"),
   impersonateUser: (userId: string) =>
     client.post<{ success: boolean; data: { token: string; user: User } }>(
-      `api/v1/admin/users/${userId}/impersonate`,
+      `admin/users/${userId}/impersonate`,
     ),
 
   getStores: (params?: { q?: string; showInactive?: boolean }) =>
     client.get<{ success: boolean; data: { stores: Store[] } }>(
-      "api/v1/admin/stores",
+      "admin/stores",
       { params },
     ),
   suspendStore: (storeId: string, isActive: boolean) =>
     client.patch<{ success: boolean; data: { store: Store } }>(
-      `api/v1/admin/stores/${storeId}/suspend`,
+      `admin/stores/${storeId}/suspend`,
       { isActive },
     ),
   deleteStore: (storeId: string) =>
-    client.delete(`api/v1/admin/stores/${storeId}`),
+    client.delete(`admin/stores/${storeId}`),
 
   getSuppliers: (q?: string) =>
     client.get<{ success: boolean; data: { suppliers: Supplier[] } }>(
-      "api/v1/admin/suppliers",
+      "admin/suppliers",
       { params: { q } },
     ),
   suspendSupplier: (supplierId: string, isActive: boolean) =>
     client.patch<{ success: boolean; data: { supplier: Supplier } }>(
-      `api/v1/admin/suppliers/${supplierId}/suspend`,
+      `admin/suppliers/${supplierId}/suspend`,
       { isActive },
     ),
   deleteSupplier: (supplierId: string) =>
-    client.delete(`api/v1/admin/suppliers/${supplierId}`),
+    client.delete(`admin/suppliers/${supplierId}`),
 
   getUsers: (params?: { q?: string; showInactive?: boolean }) =>
     client.get<{ success: boolean; data: { users: User[] } }>(
-      "api/v1/admin/users",
+      "admin/users",
       { params },
     ),
   convertToSupplier: (userId: string) =>
-    client.post(`api/v1/admin/users/${userId}/convert-to-supplier`),
-  deleteUser: (userId: string) => client.delete(`api/v1/admin/users/${userId}`),
+    client.post(`admin/users/${userId}/convert-to-supplier`),
+  deleteUser: (userId: string) => client.delete(`admin/users/${userId}`),
   suspendUser: (userId: string, isActive: boolean) =>
     client.patch<{ success: boolean; data: { user: User } }>(
-      `api/v1/admin/users/${userId}/suspend`,
+      `admin/users/${userId}/suspend`,
       { isActive },
     ),
 
   getDashboardAnalytics: () =>
     client.get<{ success: boolean; data: any }>(
-      "api/v1/admin/dashboard/analytics",
+      "admin/dashboard/analytics",
     ),
 
   sendNotification: (data: {
@@ -267,12 +273,12 @@ export const adminApi = {
     message: string;
   }) =>
     client.post<{ success: boolean; message: string }>(
-      "api/v1/admin/notifications/send",
+      "admin/notifications/send",
       data,
     ),
 
   getGraphData: () =>
-    client.get<{ success: boolean; data: any }>("api/v1/admin/graph"),
+    client.get<{ success: boolean; data: any }>("admin/graph"),
 };
 
 // --- Payments ---
@@ -285,7 +291,7 @@ export const paymentApi = {
     orderId: string;
   }) =>
     client.post<{ success: boolean; data: any }>(
-      "api/v1/payments/initiate",
+      "payments/initiate",
       data,
     ),
 };

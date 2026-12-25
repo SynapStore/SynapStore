@@ -6,6 +6,7 @@ import { Plus, MapPin, Phone } from "lucide-react";
 export const SuppliersPage = () => {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
 
   // New Supplier Form
@@ -19,11 +20,13 @@ export const SuppliersPage = () => {
 
   const loadData = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await suppliersApi.listGlobal();
       setSuppliers(res.data.data.suppliers);
     } catch (e) {
       console.error(e);
+      setLoadError("Suppliers could not be loaded. Try again.");
     } finally {
       setLoading(false);
     }
@@ -127,9 +130,19 @@ export const SuppliersPage = () => {
             </div>
           </div>
         ))}
-        {suppliers.length === 0 && !loading && (
-          <div className="col-span-full py-12 text-center text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-            No suppliers found. Add your first one.
+        {loading && (
+          <div className="col-span-full py-12 text-center text-slate-500">
+            Loading suppliers…
+          </div>
+        )}
+        {loadError && !loading && (
+          <div className="col-span-full py-12 text-center text-red-700 bg-red-50 rounded-xl border border-red-100">
+            {loadError}
+          </div>
+        )}
+        {suppliers.length === 0 && !loading && !loadError && (
+          <div className="col-span-full py-12 text-center text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            No suppliers yet. Add the first supplier for this store.
           </div>
         )}
       </div>

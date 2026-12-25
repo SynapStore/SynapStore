@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { SynapNotificationClient } from "./utils/NotificationClient";
 import { NotificationToastContainer } from "./components/ui/NotificationToast";
 import toast from "react-hot-toast";
+import { getNotificationServiceUrl, notificationsEnabled } from "./lib/config";
 
 const App = () => {
   const { user, isAuthenticated } = useAuthContext();
@@ -74,11 +75,7 @@ const App = () => {
   }, []);
 
   useEffect(() => {
-    // Determine Service URL (Env Var > Default)
-    // Defaulting to Production URL as Localhost is typically not running the microservice
-    const SERVICE_URL =
-      import.meta.env.VITE_NOTIFICATION_SERVICE_URL ||
-      "https://notification-service-synapstore.vercel.app";
+    const SERVICE_URL = getNotificationServiceUrl();
 
     // Identifier: User ID if logged in, else Hostname
     // Using /u/:userId as a stable, domain-based notification channel to match backend
@@ -91,8 +88,7 @@ const App = () => {
         ? `${FRONTEND_URL}/u/${user.id}`
         : window.location.hostname;
 
-    // Default true if not explicitly set to false
-    const shouldEnable = import.meta.env.VITE_ENABLE_NOTIFICATIONS !== "false";
+    const shouldEnable = notificationsEnabled() && Boolean(SERVICE_URL);
 
     if (shouldEnable) {
       const client = new SynapNotificationClient(targetId, SERVICE_URL);
