@@ -7,7 +7,16 @@ import { authState, type AuthUser, type EffectiveStore } from "../state/auth";
 import { jsonFetch } from "../utils/api";
 // Icons
 import { FcGoogle } from "react-icons/fc";
-import { Mail, Lock, ArrowRight, Loader2, RefreshCw, Eye, EyeOff, ChevronLeft } from "lucide-react";
+import {
+  Mail,
+  Lock,
+  ArrowRight,
+  Loader2,
+  RefreshCw,
+  Eye,
+  EyeOff,
+  ChevronLeft,
+} from "lucide-react";
 // Animation
 import { motion, AnimatePresence } from "framer-motion";
 import Login3DCharacter from "../components/Login3DCharacter";
@@ -64,8 +73,7 @@ type SigninResponse = {
     suppliers?: any[];
     supplierId?: { id: string } | null;
     stores?: any[];
-  }
-
+  };
 };
 
 // Sub-component for Google Button to handle mounting/unmounting correctly
@@ -109,7 +117,7 @@ const GoogleSignInButton: React.FC<{
               type: "standard",
               shape: "pill",
               text: "continue_with",
-              width: "240"
+              width: "240",
             });
             setRendered(true);
           }
@@ -122,7 +130,9 @@ const GoogleSignInButton: React.FC<{
 
     // Check availability or load script
     if (!window.google?.accounts?.id) {
-      const existingScript = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+      const existingScript = document.querySelector(
+        'script[src="https://accounts.google.com/gsi/client"]',
+      );
       if (!existingScript) {
         script = document.createElement("script");
         script.src = "https://accounts.google.com/gsi/client";
@@ -156,7 +166,9 @@ const GoogleSignInButton: React.FC<{
   };
 
   return (
-    <div className={`min-h-[50px] flex justify-center w-full transition-opacity ${disabled ? 'opacity-50 pointer-events-none' : ''}`}>
+    <div
+      className={`min-h-[50px] flex justify-center w-full transition-opacity ${disabled ? "opacity-50 pointer-events-none" : ""}`}
+    >
       <div ref={btnRef} className="w-full flex justify-center" />
       {!rendered && (
         <button
@@ -187,7 +199,7 @@ const Login: React.FC = () => {
   // OTP state
   const [showOtp, setShowOtp] = useState(false);
   const [otp, setOtp] = useState<string[]>(
-    Array.from({ length: OTP_LENGTH }).map(() => "")
+    Array.from({ length: OTP_LENGTH }).map(() => ""),
   );
   const [timer, setTimer] = useState(0);
 
@@ -195,7 +207,9 @@ const Login: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   // 3D Character Interaction State
-  const [focusedField, setFocusedField] = useState<"email" | "password" | null>(null);
+  const [focusedField, setFocusedField] = useState<"email" | "password" | null>(
+    null,
+  );
   const [keyTrigger, setKeyTrigger] = useState(0);
 
   const [captchaToken, setCaptchaToken] = useState("");
@@ -204,7 +218,6 @@ const Login: React.FC = () => {
 
   const isCaptchaBypassed = captchaErrorCount >= 5;
   const isFormEnabled = !!captchaToken || isCaptchaBypassed;
-
 
   const googleClientId = getGoogleClientId();
 
@@ -258,8 +271,7 @@ const Login: React.FC = () => {
     }
 
     // Default fallback
-    const redirectTo =
-      (location.state as any)?.from?.pathname || "/dashboard";
+    const redirectTo = (location.state as any)?.from?.pathname || "/dashboard";
     navigate(redirectTo, { replace: true });
   };
 
@@ -278,7 +290,7 @@ const Login: React.FC = () => {
           username: email.split("@")[0] || email,
           email,
           password,
-          captchaToken: isCaptchaBypassed ? undefined : captchaToken
+          captchaToken: isCaptchaBypassed ? undefined : captchaToken,
         }),
       });
       setShowOtp(true);
@@ -306,7 +318,7 @@ const Login: React.FC = () => {
         body: JSON.stringify({
           email,
           password,
-          captchaToken: isCaptchaBypassed ? undefined : captchaToken
+          captchaToken: isCaptchaBypassed ? undefined : captchaToken,
         }),
       });
       if (body.data.token) {
@@ -336,7 +348,7 @@ const Login: React.FC = () => {
         method: "POST",
         body: JSON.stringify({
           idToken: credential,
-          captchaToken: isCaptchaBypassed ? undefined : captchaToken
+          captchaToken: isCaptchaBypassed ? undefined : captchaToken,
         }),
       });
       if (body.data.token) {
@@ -354,16 +366,15 @@ const Login: React.FC = () => {
     }
   };
 
-  // ... (resendOtp, verifyOtp, handleSubmit, handleOtpChange, handleOtpKeyDown, handleOtpPaste match existing) 
+  // ... (resendOtp, verifyOtp, handleSubmit, handleOtpChange, handleOtpKeyDown, handleOtpPaste match existing)
   // I will skip re-writing them since I can target the JSX specifically later or let the user know.
   // Wait, I need to replace the functions I am changing.
 
-  // ... (skipping unchanged functions) 
+  // ... (skipping unchanged functions)
 
   /* REPLACING JSX for Turnstile and Button */
   /* This replace block is getting too complex to target everything perfectly.
      I will target the functions first. */
-
 
   const resendOtp = async () => {
     if (!email) {
@@ -433,16 +444,23 @@ const Login: React.FC = () => {
     next[index] = value.slice(-1);
     setOtp(next);
     if (value && index < OTP_LENGTH - 1) {
-      const nextEl = document.getElementById(`otp-${index + 1}`) as HTMLInputElement | null;
+      const nextEl = document.getElementById(
+        `otp-${index + 1}`,
+      ) as HTMLInputElement | null;
       nextEl?.focus();
       nextEl?.select();
     }
   };
 
-  const handleOtpKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
+  const handleOtpKeyDown = (
+    e: React.KeyboardEvent<HTMLInputElement>,
+    index: number,
+  ) => {
     const target = e.target as HTMLInputElement;
     if (e.key === "Backspace" && !target.value && index > 0) {
-      const prev = document.getElementById(`otp-${index - 1}`) as HTMLInputElement | null;
+      const prev = document.getElementById(
+        `otp-${index - 1}`,
+      ) as HTMLInputElement | null;
       prev?.focus();
       prev?.select();
     }
@@ -456,13 +474,14 @@ const Login: React.FC = () => {
     if (!new RegExp(`^[0-9]{${OTP_LENGTH}}$`).test(paste)) return;
     const arr = paste.split("");
     setOtp(arr);
-    const last = document.getElementById(`otp-${OTP_LENGTH - 1}`) as HTMLInputElement | null;
+    const last = document.getElementById(
+      `otp-${OTP_LENGTH - 1}`,
+    ) as HTMLInputElement | null;
     last?.focus();
   };
 
   return (
     <div className="min-h-screen relative grid grid-cols-1 lg:grid-cols-2 overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-emerald-100">
-
       {/* Desktop Back Navigation */}
       <div className="absolute top-8 left-8 z-50">
         <p
@@ -489,13 +508,15 @@ const Login: React.FC = () => {
 
         {/* The 3D Component */}
         <div className="w-full h-full absolute inset-0">
-          <Login3DCharacter focusedField={focusedField} keyTrigger={keyTrigger} />
+          <Login3DCharacter
+            focusedField={focusedField}
+            keyTrigger={keyTrigger}
+          />
         </div>
       </div>
 
       {/* RIGHT SIDE - Login Form */}
       <div className="flex flex-col items-center justify-center p-6 lg:p-12 overflow-y-auto relative">
-
         {/* Mobile Background Blob */}
         <motion.div
           animate={{
@@ -513,7 +534,6 @@ const Login: React.FC = () => {
           className="relative z-10 w-full max-w-md"
         >
           <div className="relative bg-white/80 backdrop-blur-xl border border-emerald-100/50 rounded-3xl shadow-xl p-8 md:p-10">
-
             {/* Header */}
             <div className="text-center mb-10">
               <motion.div
@@ -544,7 +564,9 @@ const Login: React.FC = () => {
                     <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
                       <Mail className="w-8 h-8" />
                     </div>
-                    <h2 className="text-xl font-semibold text-gray-800">Check your inbox</h2>
+                    <h2 className="text-xl font-semibold text-gray-800">
+                      Check your inbox
+                    </h2>
                     <p className="text-sm text-gray-500 mt-2">
                       We sent a verification code to <br />
                       <span className="font-medium text-gray-900">{email}</span>
@@ -579,7 +601,11 @@ const Login: React.FC = () => {
                       disabled={loading}
                       className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 text-white py-3 rounded-xl font-medium hover:shadow-lg hover:shadow-emerald-500/30 transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2"
                     >
-                      {loading ? <Loader2 className="animate-spin w-5 h-5" /> : "Verify"}
+                      {loading ? (
+                        <Loader2 className="animate-spin w-5 h-5" />
+                      ) : (
+                        "Verify"
+                      )}
                     </button>
                     <button
                       onClick={resendOtp}
@@ -589,7 +615,9 @@ const Login: React.FC = () => {
                       {timer > 0 ? (
                         <span className="text-xs font-mono">{timer}s</span>
                       ) : (
-                        <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                        <RefreshCw
+                          className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
+                        />
                       )}
                     </button>
                   </div>
@@ -606,14 +634,16 @@ const Login: React.FC = () => {
                     <div className="space-y-4">
                       {/* EMAIL INPUT */}
                       <div className="relative group">
-                        <Mail className={`absolute left-3 top-3.5 w-5 h-5 transition-colors ${focusedField === 'email' ? 'text-emerald-500' : 'text-gray-400'}`} />
+                        <Mail
+                          className={`absolute left-3 top-3.5 w-5 h-5 transition-colors ${focusedField === "email" ? "text-emerald-500" : "text-gray-400"}`}
+                        />
                         <input
                           type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           onFocus={() => setFocusedField("email")}
                           onBlur={() => setFocusedField(null)}
-                          onKeyDown={() => setKeyTrigger(prev => prev + 1)}
+                          onKeyDown={() => setKeyTrigger((prev) => prev + 1)}
                           required
                           placeholder="Email address"
                           className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
@@ -623,7 +653,9 @@ const Login: React.FC = () => {
 
                       {/* PASSWORD INPUT */}
                       <div className="relative group">
-                        <Lock className={`absolute left-3 top-3.5 w-5 h-5 transition-colors ${focusedField === 'password' ? 'text-emerald-500' : 'text-gray-400'}`} />
+                        <Lock
+                          className={`absolute left-3 top-3.5 w-5 h-5 transition-colors ${focusedField === "password" ? "text-emerald-500" : "text-gray-400"}`}
+                        />
                         <input
                           type={showPassword ? "text" : "password"}
                           value={password}
@@ -638,7 +670,9 @@ const Login: React.FC = () => {
                         <i
                           onClick={() => setShowPassword(!showPassword)}
                           className="absolute right-2 top-2 p-2 rounded-lg text-gray-400  transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          aria-label={
+                            showPassword ? "Hide password" : "Show password"
+                          }
                         >
                           {showPassword ? (
                             <EyeOff className="w-5 h-5" />
@@ -685,20 +719,26 @@ const Login: React.FC = () => {
 
                   <div className="my-6 flex items-center gap-4">
                     <div className="h-px bg-gray-200 flex-1" />
-                    <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">Or continue with</span>
+                    <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+                      Or continue with
+                    </span>
                     <div className="h-px bg-gray-200 flex-1" />
                   </div>
 
                   <GoogleSignInButton
                     googleClientId={googleClientId}
-                    onCredential={(cred) => handleGoogleCredential(cred).catch(() => { })}
+                    onCredential={(cred) =>
+                      handleGoogleCredential(cred).catch(() => {})
+                    }
                     onError={(msg) => toast.error(msg)}
                     disabled={loading || !isFormEnabled}
                   />
 
                   <div className="mt-8 text-center">
                     <p className="text-sm text-gray-500">
-                      {isSignup ? "Already have an account?" : "Don't have an account?"}{" "}
+                      {isSignup
+                        ? "Already have an account?"
+                        : "Don't have an account?"}{" "}
                       <b
                         onClick={() => {
                           setIsSignup(!isSignup);
@@ -726,4 +766,3 @@ const Login: React.FC = () => {
 };
 
 export default Login;
-

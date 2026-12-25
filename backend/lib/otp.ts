@@ -8,7 +8,7 @@ export function generateOtp(length = Number(process.env.OTP_LENGTH || 6)) {
 }
 
 export function getOtpExpiryDate(
-  minutes = Number(process.env.OTP_EXPIRES_MINUTES || 10)
+  minutes = Number(process.env.OTP_EXPIRES_MINUTES || 10),
 ) {
   return new Date(Date.now() + minutes * 60 * 1000);
 }

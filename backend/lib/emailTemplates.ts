@@ -86,7 +86,10 @@ const FOOTER_TEXT_STYLES = `
   margin-top: 32px;
 `;
 
-function wrapContent(content: string, title: string = "SynapStore Notification"): string {
+function wrapContent(
+  content: string,
+  title: string = "SynapStore Notification",
+): string {
   return `
     <!DOCTYPE html>
     <html lang="en">
@@ -161,10 +164,13 @@ export function getOtpEmailTemplate(otp: string): string {
   return wrapContent(content, "Login Verification");
 }
 
-export function getSupplierRequestEmailTemplate(supplierName: string, message?: string): string {
-  const messageHtml = message 
-    ? `<div style="${INFO_BOX_STYLES}">"${message}"</div>` 
-    : '';
+export function getSupplierRequestEmailTemplate(
+  supplierName: string,
+  message?: string,
+): string {
+  const messageHtml = message
+    ? `<div style="${INFO_BOX_STYLES}">"${message}"</div>`
+    : "";
 
   const content = `
     <h1 class="h-mobile" style="${HEADING_STYLES}">Connection Request</h1>
@@ -182,10 +188,13 @@ export function getSupplierRequestEmailTemplate(supplierName: string, message?: 
   return wrapContent(content, "New Supplier Request");
 }
 
-export function getStoreConnectionRequestEmailTemplate(storeName: string, message?: string): string {
-  const messageHtml = message 
-    ? `<div style="${INFO_BOX_STYLES}">"${message}"</div>` 
-    : '';
+export function getStoreConnectionRequestEmailTemplate(
+  storeName: string,
+  message?: string,
+): string {
+  const messageHtml = message
+    ? `<div style="${INFO_BOX_STYLES}">"${message}"</div>`
+    : "";
 
   const content = `
     <h1 class="h-mobile" style="${HEADING_STYLES}">Partnership Inquiry</h1>
@@ -216,10 +225,13 @@ export function getRequestAcceptedEmailTemplate(partnerName: string): string {
   return wrapContent(content, "Request Accepted");
 }
 
-export function getRequestRejectedEmailTemplate(partnerName: string, message?: string): string {
-  const messageHtml = message 
-    ? `<div style="${INFO_BOX_STYLES}">Note from supplier: "${message}"</div>` 
-    : '';
+export function getRequestRejectedEmailTemplate(
+  partnerName: string,
+  message?: string,
+): string {
+  const messageHtml = message
+    ? `<div style="${INFO_BOX_STYLES}">Note from supplier: "${message}"</div>`
+    : "";
 
   const content = `
     <h1 class="h-mobile" style="${HEADING_STYLES}">Status Update</h1>
@@ -247,8 +259,12 @@ export function getDisconnectionEmailTemplate(partnerName: string): string {
   return wrapContent(content, "Connection Closed");
 }
 
-export function getReceiptEmailTemplate(storeName: string, receiptData: any, additionalInfo?: string): string {
-  const additionalHtml = additionalInfo 
+export function getReceiptEmailTemplate(
+  storeName: string,
+  receiptData: any,
+  additionalInfo?: string,
+): string {
+  const additionalHtml = additionalInfo
     ? `<div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid #e5e7eb;">
          <h3 style="font-size: 16px; color: #111827; margin-bottom: 12px;">Summary</h3>
          ${additionalInfo}
@@ -283,7 +299,10 @@ export function getReceiptEmailTemplate(storeName: string, receiptData: any, add
   return wrapContent(content, "Upload Receipt");
 }
 
-export function getNotificationEmailTemplate(title: string, message: string): string {
+export function getNotificationEmailTemplate(
+  title: string,
+  message: string,
+): string {
   const content = `
     <h1 class="h-mobile" style="${HEADING_STYLES}">${title}</h1>
     <p style="${TEXT_STYLES}">${message}</p>
@@ -291,8 +310,14 @@ export function getNotificationEmailTemplate(title: string, message: string): st
   return wrapContent(content, title);
 }
 
-export function getReorderRequestEmailTemplate(supplierEmail: string, storeName: string, requestId: string, details: string, frontendUrl: string): string {
-    const content = `
+export function getReorderRequestEmailTemplate(
+  supplierEmail: string,
+  storeName: string,
+  requestId: string,
+  details: string,
+  frontendUrl: string,
+): string {
+  const content = `
     <h1 class="h-mobile" style="${HEADING_STYLES}">New Reorder Request</h1>
     <p style="${TEXT_STYLES}">
       <strong>${storeName}</strong> sent a reorder request (ID: #${requestId.slice(0, 6)}).
@@ -309,8 +334,12 @@ export function getReorderRequestEmailTemplate(supplierEmail: string, storeName:
   return wrapContent(content, "Reorder Request");
 }
 
-export function getCustomerReceiptEmailTemplate(storeName: string, receiptNo: string, total: string): string {
-    const content = `
+export function getCustomerReceiptEmailTemplate(
+  storeName: string,
+  receiptNo: string,
+  total: string,
+): string {
+  const content = `
     <h1 class="h-mobile" style="${HEADING_STYLES}">Receipt from ${storeName}</h1>
     <p style="${TEXT_STYLES}">Thank you for your business. Here is your receipt.</p>
     
@@ -327,27 +356,34 @@ export function getCustomerReceiptEmailTemplate(storeName: string, receiptNo: st
   return wrapContent(content, "Your Receipt");
 }
 
-export function getStockAlertEmailTemplate(storeName: string, expiringItems: any[], lowStockItems: any[]): string {
-  
-  const generateList = (items: any[], type: 'expiry' | 'stock') => {
-    if (items.length === 0) return '';
-    
-    const rows = items.map(item => `
+export function getStockAlertEmailTemplate(
+  storeName: string,
+  expiringItems: any[],
+  lowStockItems: any[],
+): string {
+  const generateList = (items: any[], type: "expiry" | "stock") => {
+    if (items.length === 0) return "";
+
+    const rows = items
+      .map(
+        (item) => `
       <tr style="border-bottom: 1px solid #f3f4f6;">
         <td style="padding: 12px 0;">
           <div style="font-weight: 600; color: #111827;">${item.name}</div>
           <div style="font-size: 12px; color: #6b7280;">Batch: ${item.batch}</div>
         </td>
-        <td align="right" style="padding: 12px 0; font-weight: 600; color: ${type === 'expiry' ? '#ef4444' : '#f59e0b'};">
-           ${type === 'expiry' ? `Exp: ${new Date(item.expiryDate).toLocaleDateString()}` : `Qty: ${item.qty}`}
+        <td align="right" style="padding: 12px 0; font-weight: 600; color: ${type === "expiry" ? "#ef4444" : "#f59e0b"};">
+           ${type === "expiry" ? `Exp: ${new Date(item.expiryDate).toLocaleDateString()}` : `Qty: ${item.qty}`}
         </td>
       </tr>
-    `).join('');
+    `,
+      )
+      .join("");
 
     return `
       <div style="margin-bottom: 32px;">
-        <h3 style="font-size: 14px; text-transform: uppercase; color: #6b7280; font-weight: 700; border-bottom: 2px solid ${type === 'expiry' ? '#ef4444' : '#f59e0b'}; padding-bottom: 8px; margin-bottom: 12px; display: inline-block;">
-          ${type === 'expiry' ? ' Expiring Soon' : ' Running Low'}
+        <h3 style="font-size: 14px; text-transform: uppercase; color: #6b7280; font-weight: 700; border-bottom: 2px solid ${type === "expiry" ? "#ef4444" : "#f59e0b"}; padding-bottom: 8px; margin-bottom: 12px; display: inline-block;">
+          ${type === "expiry" ? " Expiring Soon" : " Running Low"}
         </h3>
         <table width="100%" border="0" cellspacing="0" cellpadding="0">
           ${rows}
@@ -356,8 +392,8 @@ export function getStockAlertEmailTemplate(storeName: string, expiringItems: any
     `;
   };
 
-  const expirySection = generateList(expiringItems, 'expiry');
-  const lowStockSection = generateList(lowStockItems, 'stock');
+  const expirySection = generateList(expiringItems, "expiry");
+  const lowStockSection = generateList(lowStockItems, "stock");
 
   const content = `
     <h1 class="h-mobile" style="${HEADING_STYLES}">Inventory Update</h1>
@@ -376,10 +412,16 @@ export function getStockAlertEmailTemplate(storeName: string, expiringItems: any
   return wrapContent(content, `Inventory Alert - ${storeName}`);
 }
 
-export function getSupplierClientStockAlertEmailTemplate(supplierName: string, storeName: string, lowStockItems: any[]): string {
-  if (!lowStockItems.length) return '';
+export function getSupplierClientStockAlertEmailTemplate(
+  supplierName: string,
+  storeName: string,
+  lowStockItems: any[],
+): string {
+  if (!lowStockItems.length) return "";
 
-  const rows = lowStockItems.map(item => `
+  const rows = lowStockItems
+    .map(
+      (item) => `
     <tr style="border-bottom: 1px solid #f3f4f6;">
       <td style="padding: 12px 0;">
         <div style="font-weight: 600; color: #111827;">${item.name}</div>
@@ -388,7 +430,9 @@ export function getSupplierClientStockAlertEmailTemplate(supplierName: string, s
          Qty: ${item.qty}
       </td>
     </tr>
-  `).join('');
+  `,
+    )
+    .join("");
 
   const content = `
     <h1 class="h-mobile" style="${HEADING_STYLES}">Sales Opportunity 🚀</h1>
@@ -415,8 +459,14 @@ export function getSupplierClientStockAlertEmailTemplate(supplierName: string, s
   return wrapContent(content, `Sales Opportunity - ${storeName}`);
 }
 
-export function getReturnRequestEmailTemplate(supplierEmail: string, storeName: string, requestId: string, details: string, frontendUrl: string): string {
-    const content = `
+export function getReturnRequestEmailTemplate(
+  supplierEmail: string,
+  storeName: string,
+  requestId: string,
+  details: string,
+  frontendUrl: string,
+): string {
+  const content = `
     <h1 class="h-mobile" style="${HEADING_STYLES}">Return Request</h1>
     <p style="${TEXT_STYLES}">
       <strong>${storeName}</strong> has requested to return expired/damaged items (Request ID: #${requestId.slice(0, 6)}).

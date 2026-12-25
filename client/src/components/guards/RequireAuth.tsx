@@ -22,4 +22,3 @@ const RequireAuth = ({ children }: Props) => {
 };
 
 export default RequireAuth;
-

@@ -141,8 +141,11 @@ const ReviewCard = ({
           {[...Array(5)].map((_, i) => (
             <Star
               key={i}
-              className={`w-4 h-4 ${i < rating ? "text-brand-highlight fill-current" : "text-brand-border"
-                }`}
+              className={`w-4 h-4 ${
+                i < rating
+                  ? "text-brand-highlight fill-current"
+                  : "text-brand-border"
+              }`}
             />
           ))}
         </div>
@@ -183,7 +186,10 @@ const ReviewCard = ({
 
 export function Testimonials() {
   return (
-    <section className="py-12 bg-background-page relative overflow-hidden" id="testimonials">
+    <section
+      className="py-12 bg-background-page relative overflow-hidden"
+      id="testimonials"
+    >
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute bottom-20 left-10 w-64 h-64 bg-brand-primary/5 rounded-full blur-[80px]" />
       </div>
@@ -203,9 +209,9 @@ export function Testimonials() {
             className="h-[400px]"
             items={reviews.map((review, i) => (
               <ReviewCard key={i} {...review} />
-            ))} />
+            ))}
+          />
         </div>
-
       </div>
     </section>
   );

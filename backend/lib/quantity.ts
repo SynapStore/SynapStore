@@ -5,7 +5,11 @@
  */
 export function parsePositiveInteger(value: unknown): number | null {
   if (typeof value === "number") {
-    if (!Number.isInteger(value) || value <= 0 || !Number.isSafeInteger(value)) {
+    if (
+      !Number.isInteger(value) ||
+      value <= 0 ||
+      !Number.isSafeInteger(value)
+    ) {
       return null;
     }
     return value;

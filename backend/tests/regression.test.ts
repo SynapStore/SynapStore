@@ -63,7 +63,12 @@ function authHeader(userId: string) {
 async function api(
   method: string,
   urlPath: string,
-  opts: { tokenUser?: string; storeId?: string; body?: unknown; headers?: Record<string, string> } = {}
+  opts: {
+    tokenUser?: string;
+    storeId?: string;
+    body?: unknown;
+    headers?: Record<string, string>;
+  } = {},
 ) {
   const headers: Record<string, string> = {
     "content-type": "application/json",
@@ -123,22 +128,43 @@ before(async () => {
   await prisma.user.deleteMany();
 
   const suffix = randomUUID().slice(0, 8);
-  const ownerA = await seedUser(`owner-a-${suffix}`, `owner-a-${suffix}@example.test`);
-  const managerA = await seedUser(`manager-a-${suffix}`, `manager-a-${suffix}@example.test`);
-  const staffA = await seedUser(`staff-a-${suffix}`, `staff-a-${suffix}@example.test`);
-  const readOnlyA = await seedUser(`reader-a-${suffix}`, `reader-a-${suffix}@example.test`);
-  const ownerB = await seedUser(`owner-b-${suffix}`, `owner-b-${suffix}@example.test`);
+  const ownerA = await seedUser(
+    `owner-a-${suffix}`,
+    `owner-a-${suffix}@example.test`,
+  );
+  const managerA = await seedUser(
+    `manager-a-${suffix}`,
+    `manager-a-${suffix}@example.test`,
+  );
+  const staffA = await seedUser(
+    `staff-a-${suffix}`,
+    `staff-a-${suffix}@example.test`,
+  );
+  const readOnlyA = await seedUser(
+    `reader-a-${suffix}`,
+    `reader-a-${suffix}@example.test`,
+  );
+  const ownerB = await seedUser(
+    `owner-b-${suffix}`,
+    `owner-b-${suffix}@example.test`,
+  );
   const supplierUser = await seedUser(
     `supplier-${suffix}`,
     `supplier-${suffix}@example.test`,
-    "SUPPLIER"
+    "SUPPLIER",
   );
 
   const storeA = await prisma.store.create({
-    data: { name: `Fictional Pharmacy A ${suffix}`, slug: `fictional-a-${suffix}` },
+    data: {
+      name: `Fictional Pharmacy A ${suffix}`,
+      slug: `fictional-a-${suffix}`,
+    },
   });
   const storeB = await prisma.store.create({
-    data: { name: `Fictional Pharmacy B ${suffix}`, slug: `fictional-b-${suffix}` },
+    data: {
+      name: `Fictional Pharmacy B ${suffix}`,
+      slug: `fictional-b-${suffix}`,
+    },
   });
 
   await prisma.userStoreRole.createMany({
@@ -253,14 +279,15 @@ before(async () => {
   server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const addr = server.address();
-  if (!addr || typeof addr === "string") throw new Error("failed to bind test server");
+  if (!addr || typeof addr === "string")
+    throw new Error("failed to bind test server");
   baseUrl = `http://127.0.0.1:${addr.port}`;
 });
 
 after(async () => {
   if (server) {
     await new Promise<void>((resolve, reject) =>
-      server.close((err) => (err ? reject(err) : resolve()))
+      server.close((err) => (err ? reject(err) : resolve())),
     );
   }
   if (prisma) await prisma.$disconnect();
@@ -302,9 +329,16 @@ describe("checkout access and inventory rules", () => {
       const res = await api("POST", "/api/v1/dashboard/sales/checkout", {
         tokenUser: ids.staffA,
         storeId: ids.storeA,
-        body: { items: [{ medicineId: ids.medicineA, qty }], paymentMethod: "ONLINE" },
+        body: {
+          items: [{ medicineId: ids.medicineA, qty }],
+          paymentMethod: "ONLINE",
+        },
       });
-      assert.equal(res.status, 400, `qty ${JSON.stringify(qty)} should be rejected`);
+      assert.equal(
+        res.status,
+        400,
+        `qty ${JSON.stringify(qty)} should be rejected`,
+      );
     }
   });
 
@@ -350,14 +384,20 @@ describe("store context fail-closed", () => {
     const invalid = await api("POST", "/api/v1/dashboard/sales/checkout", {
       tokenUser: ids.ownerA,
       storeId: "not-a-real-store",
-      body: { items: [{ medicineId: ids.medicineA, qty: 1 }], paymentMethod: "ONLINE" },
+      body: {
+        items: [{ medicineId: ids.medicineA, qty: 1 }],
+        paymentMethod: "ONLINE",
+      },
     });
     assert.equal(invalid.status, 403);
 
     const foreign = await api("POST", "/api/v1/dashboard/sales/checkout", {
       tokenUser: ids.ownerA,
       storeId: ids.storeB,
-      body: { items: [{ medicineId: ids.medicineA, qty: 1 }], paymentMethod: "ONLINE" },
+      body: {
+        items: [{ medicineId: ids.medicineA, qty: 1 }],
+        paymentMethod: "ONLINE",
+      },
     });
     assert.equal(foreign.status, 403);
   });
@@ -508,10 +548,15 @@ describe("returns", () => {
     const [first, second] = await Promise.all([fulfill(), fulfill()]);
     const statuses = [first.status, second.status].sort((a, b) => a - b);
     assert.equal(statuses[0], 200);
-    assert.ok(statuses[1] === 409 || statuses[1] === 400, `second fulfill status ${statuses[1]}`);
+    assert.ok(
+      statuses[1] === 409 || statuses[1] === 400,
+      `second fulfill status ${statuses[1]}`,
+    );
     assert.notEqual(first.status === 200 && second.status === 200, true);
 
-    const stored = await prisma.supplierRequest.findUnique({ where: { id: requestId } });
+    const stored = await prisma.supplierRequest.findUnique({
+      where: { id: requestId },
+    });
     assert.equal(stored.status, "FULFILLED");
   });
 });
@@ -536,13 +581,16 @@ describe("SMTP failure does not crash the API", () => {
           TS_NODE_TRANSPILE_ONLY: "1",
         },
         stdio: ["ignore", "pipe", "pipe"],
-      }
+      },
     );
 
     const started = await new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => resolve(false), 20000);
       const onData = (buf: Buffer) => {
-        if (buf.toString().includes("SYSTEM ONLINE") || buf.toString().includes(`PORT ${port}`)) {
+        if (
+          buf.toString().includes("SYSTEM ONLINE") ||
+          buf.toString().includes(`PORT ${port}`)
+        ) {
           clearTimeout(timer);
           resolve(true);
         }

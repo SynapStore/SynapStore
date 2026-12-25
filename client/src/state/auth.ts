@@ -20,11 +20,16 @@ export type EffectiveStore = {
 
 export type AuthState = {
   token: string | null;
-  user: AuthUser | null ;
+  user: AuthUser | null;
   effectiveStore: EffectiveStore | null;
   needsStoreSetup: boolean;
   needsStoreSelection?: boolean;
-  suppliers?: Array<{ id: string; storeId: string | null; name: string; isActive: boolean }>;
+  suppliers?: Array<{
+    id: string;
+    storeId: string | null;
+    name: string;
+    isActive: boolean;
+  }>;
   supplierId?: { id: string } | null;
   globalRole?: string | null;
 };
@@ -49,32 +54,30 @@ const isTokenExpired = (token: string | null) => {
   return payload.exp < nowSeconds;
 };
 
-
 const persistenceEffect =
   (key: string) =>
-    ({ setSelf, onSet }: any) => {
-      try {
-        const stored = localStorage.getItem(key);
-        if (stored) {
-          // Attempt to parse. If it fails (e.g. old encrypted data), catch block handles it.
-          const parsed = JSON.parse(stored);
-          setSelf(parsed);
-        }
-      } catch (e) {
-        console.warn("Failed to retrieve/parse auth state from localStorage:", e);
-        // Optional: clear it if it's invalid so next time we start fresh?
-        // localStorage.removeItem(key);
+  ({ setSelf, onSet }: any) => {
+    try {
+      const stored = localStorage.getItem(key);
+      if (stored) {
+        // Attempt to parse. If it fails (e.g. old encrypted data), catch block handles it.
+        const parsed = JSON.parse(stored);
+        setSelf(parsed);
       }
+    } catch (e) {
+      console.warn("Failed to retrieve/parse auth state from localStorage:", e);
+      // Optional: clear it if it's invalid so next time we start fresh?
+      // localStorage.removeItem(key);
+    }
 
-      onSet((newValue: AuthState, _: AuthState, isReset: boolean) => {
-        if (isReset) {
-          localStorage.removeItem(key);
-        } else {
-          localStorage.setItem(key, JSON.stringify(newValue));
-        }
-      });
-    };
-
+    onSet((newValue: AuthState, _: AuthState, isReset: boolean) => {
+      if (isReset) {
+        localStorage.removeItem(key);
+      } else {
+        localStorage.setItem(key, JSON.stringify(newValue));
+      }
+    });
+  };
 
 export const authState = atom<AuthState>({
   key: "authState",
@@ -108,15 +111,15 @@ export const authStatus = selector({
 });
 
 export const clearAuthState = () =>
-({
-  token: null,
-  user: null,
-  effectiveStore: null,
-  needsStoreSetup: false,
-  needsStoreSelection: false,
-  suppliers: [],
-  supplierId: null,
-  globalRole: null,
-} satisfies AuthState);
+  ({
+    token: null,
+    user: null,
+    effectiveStore: null,
+    needsStoreSetup: false,
+    needsStoreSelection: false,
+    suppliers: [],
+    supplierId: null,
+    globalRole: null,
+  }) satisfies AuthState;
 
 export const isTokenExpiredSafe = isTokenExpired;

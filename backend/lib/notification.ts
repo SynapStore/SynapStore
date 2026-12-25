@@ -1,6 +1,8 @@
 import axios from "axios";
 
-const NOTIFICATION_SERVICE_URL = process.env.NOTIFICATION_SERVICE_URL || "https://notification-service-synapstore.vercel.app";
+const NOTIFICATION_SERVICE_URL =
+  process.env.NOTIFICATION_SERVICE_URL ||
+  "https://notification-service-synapstore.vercel.app";
 
 interface NotificationButton {
   label: string;
@@ -22,10 +24,14 @@ interface NotifyPayload {
  */
 export async function sendNotification(payload: NotifyPayload) {
   try {
-    const response = await axios.post(`${NOTIFICATION_SERVICE_URL}/notify`, payload, {
-      headers: { "Content-Type": "application/json" }
-    });
-    
+    const response = await axios.post(
+      `${NOTIFICATION_SERVICE_URL}/notify`,
+      payload,
+      {
+        headers: { "Content-Type": "application/json" },
+      },
+    );
+
     console.log("[Notification] Sent successfully:", response.data.data?.id);
     return response.data;
   } catch (error: any) {

@@ -17,7 +17,7 @@ import { crypto$ } from "../lib/crypto";
 export async function authenticate(
   req: Request & { user?: any },
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) {
   try {
     // Accept Bearer token first, then cookie fallback

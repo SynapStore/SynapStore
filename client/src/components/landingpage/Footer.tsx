@@ -147,7 +147,17 @@ export default function CTAAndFooter() {
               className="inline-flex items-center justify-center gap-3 px-12 py-6 bg-white text-emerald-700 rounded-full font-bold text-xl shadow-[0_0_40px_-10px_rgba(255,255,255,0.5)] hover:bg-black hover:scale-105 transition-all"
             >
               Get Started Free
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="w-6 h-6"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                className="w-6 h-6"
+              >
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
             </a>
           </div>
         </MaskContainer>
@@ -157,7 +167,6 @@ export default function CTAAndFooter() {
       {/* FOOTER */}
       <footer className="relative bg-white border-t border-slate-100">
         <div className="max-w-7xl mx-auto px-6 py-20">
-
           {/* Brand */}
           <div className="flex flex-col items-center text-center gap-8">
             <div className="flex items-center justify-center gap-5">
@@ -172,9 +181,9 @@ export default function CTAAndFooter() {
             </div>
 
             <p className="max-w-2xl text-lg text-slate-600 leading-relaxed font-medium">
-              Intelligent inventory infrastructure for modern pharmacies.
-              Built to reduce friction, eliminate stockouts, and scale operations
-              with confidence.
+              Intelligent inventory infrastructure for modern pharmacies. Built
+              to reduce friction, eliminate stockouts, and scale operations with
+              confidence.
             </p>
 
             {/* Social */}
@@ -233,7 +242,6 @@ export default function CTAAndFooter() {
               </span>
             </div>
           </div>
-
         </div>
       </footer>
     </div>

@@ -100,26 +100,30 @@ const Faq = () => {
                   "bg-white/60 backdrop-blur-xl border hover:bg-white/80",
                   isOpen
                     ? "border-brand-primary/50 shadow-lg shadow-brand-primary/5"
-                    : "border-brand-border shadow-sm hover:border-brand-primary/30"
+                    : "border-brand-border shadow-sm hover:border-brand-primary/30",
                 )}
               >
                 <button
                   onClick={() => setOpenFaq(isOpen ? null : index)}
                   className="w-full px-8 py-6 flex items-start gap-4 justify-between text-left"
                 >
-                  <span className={cn(
-                    "text-lg font-semibold transition-colors duration-300",
-                    isOpen ? "text-brand-primary-dark" : "text-brand-text"
-                  )}>
+                  <span
+                    className={cn(
+                      "text-lg font-semibold transition-colors duration-300",
+                      isOpen ? "text-brand-primary-dark" : "text-brand-text",
+                    )}
+                  >
                     {faq.question}
                   </span>
 
-                  <span className={cn(
-                    "flex items-center justify-center w-8 h-8 rounded-full border transition-all duration-300 shrink-0",
-                    isOpen
-                      ? "bg-brand-primary text-white border-brand-primary rotate-180"
-                      : "bg-transparent text-brand-text-muted border-brand-border group-hover:border-brand-primary group-hover:text-brand-primary"
-                  )}>
+                  <span
+                    className={cn(
+                      "flex items-center justify-center w-8 h-8 rounded-full border transition-all duration-300 shrink-0",
+                      isOpen
+                        ? "bg-brand-primary text-white border-brand-primary rotate-180"
+                        : "bg-transparent text-brand-text-muted border-brand-border group-hover:border-brand-primary group-hover:text-brand-primary",
+                    )}
+                  >
                     <ChevronDown className="w-5 h-5" />
                   </span>
                 </button>

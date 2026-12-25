@@ -7,7 +7,10 @@ const content = [
     description:
       "Track every medicine movement instantly with barcode scanning and RFID technology. Get accurate stock levels across all locations in real-time. Our system ensures you never lose sight of your inventory, providing peace of mind and operational efficiency.",
     content: (
-      <CardContainer containerClassName="h-full w-full !py-0" className="h-full w-full py-0 block">
+      <CardContainer
+        containerClassName="h-full w-full !py-0"
+        className="h-full w-full py-0 block"
+      >
         <CardBody className="bg-white/5 relative group/card w-full h-full rounded-2xl border-white/10 border hover:shadow-2xl hover:shadow-emerald-500/20 transition-all duration-300">
           <CardItem translateZ="50" className="w-full h-full absolute inset-0">
             <div className="h-full w-full flex items-center justify-center text-white relative overflow-hidden rounded-2xl">
@@ -20,10 +23,17 @@ const content = [
             </div>
           </CardItem>
 
-          <CardItem translateZ="80" className="absolute bottom-10 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-xl">
-            <h3 className="text-xl font-bold text-slate-900 mb-2">Real-Time Tracking</h3>
+          <CardItem
+            translateZ="80"
+            className="absolute bottom-10 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-xl"
+          >
+            <h3 className="text-xl font-bold text-slate-900 mb-2">
+              Real-Time Tracking
+            </h3>
             <p className="text-sm text-slate-600 leading-relaxed font-medium">
-              Track every medicine movement instantly with barcode scanning and RFID technology. Get accurate stock levels across all locations in real-time.
+              Track every medicine movement instantly with barcode scanning and
+              RFID technology. Get accurate stock levels across all locations in
+              real-time.
             </p>
           </CardItem>
         </CardBody>
@@ -35,7 +45,10 @@ const content = [
     description:
       "Automatic notifications when stock falls below critical levels, medicines are expiring, or when it's time to reorder. Stay ahead of supply chain issues and prevent stockouts before they affect your patients.",
     content: (
-      <CardContainer containerClassName="h-full w-full !py-0" className="h-full w-full py-0 block">
+      <CardContainer
+        containerClassName="h-full w-full !py-0"
+        className="h-full w-full py-0 block"
+      >
         <CardBody className="bg-white/5 relative group/card w-full h-full rounded-2xl border-white/10 border hover:shadow-2xl hover:shadow-emerald-500/20 transition-all duration-300">
           <CardItem translateZ="50" className="w-full h-full absolute inset-0">
             <div className="h-full w-full flex items-center justify-center text-white relative overflow-hidden rounded-2xl">
@@ -47,10 +60,17 @@ const content = [
               <div className="absolute inset-0 bg-black/20 group-hover/card:bg-black/40 transition-colors" />
             </div>
           </CardItem>
-          <CardItem translateZ="80" className="absolute bottom-10 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-xl">
-            <h3 className="text-xl font-bold text-slate-900 mb-2">Smart Alerts</h3>
+          <CardItem
+            translateZ="80"
+            className="absolute bottom-10 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-xl"
+          >
+            <h3 className="text-xl font-bold text-slate-900 mb-2">
+              Smart Alerts
+            </h3>
             <p className="text-sm text-slate-600 leading-relaxed font-medium">
-              Automatic notifications when stock falls below critical levels. Stay ahead of supply chain issues and prevent stockouts before they affect your patients.
+              Automatic notifications when stock falls below critical levels.
+              Stay ahead of supply chain issues and prevent stockouts before
+              they affect your patients.
             </p>
           </CardItem>
         </CardBody>
@@ -62,7 +82,10 @@ const content = [
     description:
       "Comprehensive reports and insights on inventory patterns, sales trends, and stock turnover. Make data-driven decisions to optimize your purchasing and reduce waste. Visualize your pharmacy's performance like never before.",
     content: (
-      <CardContainer containerClassName="h-full w-full !py-0" className="h-full w-full py-0 block">
+      <CardContainer
+        containerClassName="h-full w-full !py-0"
+        className="h-full w-full py-0 block"
+      >
         <CardBody className="bg-white/5 relative group/card w-full h-full rounded-2xl border-white/10 border hover:shadow-2xl hover:shadow-emerald-500/20 transition-all duration-300">
           <CardItem translateZ="50" className="w-full h-full absolute inset-0">
             <div className="h-full w-full flex items-center justify-center text-white relative overflow-hidden rounded-2xl">
@@ -74,10 +97,17 @@ const content = [
               <div className="absolute inset-0 bg-black/20 group-hover/card:bg-black/40 transition-colors" />
             </div>
           </CardItem>
-          <CardItem translateZ="80" className="absolute bottom-10 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-xl">
-            <h3 className="text-xl font-bold text-slate-900 mb-2">Advanced Analytics</h3>
+          <CardItem
+            translateZ="80"
+            className="absolute bottom-10 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-xl"
+          >
+            <h3 className="text-xl font-bold text-slate-900 mb-2">
+              Advanced Analytics
+            </h3>
             <p className="text-sm text-slate-600 leading-relaxed font-medium">
-              comprehensive reports and insights on inventory patterns. Make data-driven decisions to optimize your purchasing and reduce waste.
+              comprehensive reports and insights on inventory patterns. Make
+              data-driven decisions to optimize your purchasing and reduce
+              waste.
             </p>
           </CardItem>
         </CardBody>
@@ -89,7 +119,10 @@ const content = [
     description:
       "Enterprise-grade security with encryption, regular backups, and compliance with healthcare regulations. Your data (and your patients' data) is safe, protected, and private at all times.",
     content: (
-      <CardContainer containerClassName="h-full w-full !py-0" className="h-full w-full py-0 block">
+      <CardContainer
+        containerClassName="h-full w-full !py-0"
+        className="h-full w-full py-0 block"
+      >
         <CardBody className="bg-white/5 relative group/card w-full h-full rounded-2xl border-white/10 border hover:shadow-2xl hover:shadow-emerald-500/20 transition-all duration-300">
           <CardItem translateZ="50" className="w-full h-full absolute inset-0">
             <div className="h-full w-full flex items-center justify-center text-white relative overflow-hidden rounded-2xl">
@@ -101,10 +134,16 @@ const content = [
               <div className="absolute inset-0 bg-black/20 group-hover/card:bg-black/40 transition-colors" />
             </div>
           </CardItem>
-          <CardItem translateZ="80" className="absolute bottom-10 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-xl">
-            <h3 className="text-xl font-bold text-slate-900 mb-2">Secure & Compliant</h3>
+          <CardItem
+            translateZ="80"
+            className="absolute bottom-10 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-xl"
+          >
+            <h3 className="text-xl font-bold text-slate-900 mb-2">
+              Secure & Compliant
+            </h3>
             <p className="text-sm text-slate-600 leading-relaxed font-medium">
-              Enterprise-grade security with encryption and regular backups. Your data is safe, protected, and private at all times.
+              Enterprise-grade security with encryption and regular backups.
+              Your data is safe, protected, and private at all times.
             </p>
           </CardItem>
         </CardBody>
@@ -116,7 +155,10 @@ const content = [
     description:
       "Built for speed with instant search, quick barcode scanning, and seamless multi-user access. Designed to keep up with the fast-paced environment of modern pharmacies without slowing you down.",
     content: (
-      <CardContainer containerClassName="h-full w-full !py-0" className="h-full w-full py-0 block">
+      <CardContainer
+        containerClassName="h-full w-full !py-0"
+        className="h-full w-full py-0 block"
+      >
         <CardBody className="bg-white/5 relative group/card w-full h-full rounded-2xl border-white/10 border hover:shadow-2xl hover:shadow-emerald-500/20 transition-all duration-300">
           <CardItem translateZ="50" className="w-full h-full absolute inset-0">
             <div className="h-full w-full flex items-center justify-center text-white relative overflow-hidden rounded-2xl">
@@ -128,10 +170,17 @@ const content = [
               <div className="absolute inset-0 bg-black/20 group-hover/card:bg-black/40 transition-colors" />
             </div>
           </CardItem>
-          <CardItem translateZ="80" className="absolute bottom-10 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-xl">
-            <h3 className="text-xl font-bold text-slate-900 mb-2">Lightning Fast</h3>
+          <CardItem
+            translateZ="80"
+            className="absolute bottom-10 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-xl"
+          >
+            <h3 className="text-xl font-bold text-slate-900 mb-2">
+              Lightning Fast
+            </h3>
             <p className="text-sm text-slate-600 leading-relaxed font-medium">
-              Built for speed with instant search and quick barcode scanning. Designed to keep up with the fast-paced environment of modern pharmacies.
+              Built for speed with instant search and quick barcode scanning.
+              Designed to keep up with the fast-paced environment of modern
+              pharmacies.
             </p>
           </CardItem>
         </CardBody>
@@ -143,7 +192,10 @@ const content = [
     description:
       "Manage inventory across multiple pharmacy locations from a single dashboard. Transfer stock between locations easily and get a unified view of your entire organization's inventory health.",
     content: (
-      <CardContainer containerClassName="h-full w-full !py-0" className="h-full w-full py-0 block">
+      <CardContainer
+        containerClassName="h-full w-full !py-0"
+        className="h-full w-full py-0 block"
+      >
         <CardBody className="bg-white/5 relative group/card w-full h-full rounded-2xl border-white/10 border hover:shadow-2xl hover:shadow-emerald-500/20 transition-all duration-300">
           <CardItem translateZ="50" className="w-full h-full absolute inset-0">
             <div className="h-full w-full flex items-center justify-center text-white relative overflow-hidden rounded-2xl">
@@ -155,10 +207,16 @@ const content = [
               <div className="absolute inset-0 bg-black/20 group-hover/card:bg-black/40 transition-colors" />
             </div>
           </CardItem>
-          <CardItem translateZ="80" className="absolute bottom-10 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-xl">
-            <h3 className="text-xl font-bold text-slate-900 mb-2">Multi-Location</h3>
+          <CardItem
+            translateZ="80"
+            className="absolute bottom-10 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-xl border border-white/20 shadow-xl"
+          >
+            <h3 className="text-xl font-bold text-slate-900 mb-2">
+              Multi-Location
+            </h3>
             <p className="text-sm text-slate-600 leading-relaxed font-medium">
-              Manage inventory across multiple pharmacy locations from a single dashboard. Transfer stock between locations easily.
+              Manage inventory across multiple pharmacy locations from a single
+              dashboard. Transfer stock between locations easily.
             </p>
           </CardItem>
         </CardBody>

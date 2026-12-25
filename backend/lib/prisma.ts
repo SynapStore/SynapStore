@@ -1,9 +1,9 @@
-import dotenv from "dotenv"
+import dotenv from "dotenv";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import setupPrismaCrypto from "../middleware/prisma_crypto_middleware";
 
-dotenv.config()
+dotenv.config();
 const connectionString = process.env.DATABASE_URL!;
 
 if (!connectionString) {
@@ -22,8 +22,3 @@ const basePrisma = new PrismaClient({ adapter });
 const prisma = setupPrismaCrypto(basePrisma);
 
 export default prisma;
-
-
-
-
-

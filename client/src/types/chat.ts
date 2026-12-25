@@ -1,11 +1,11 @@
 export interface ChatRequest {
-    message: string;
-    thread_id: string;
+  message: string;
+  thread_id: string;
 }
 
 export interface ChatResponse {
-    response?: string;
-    reply_markdown?: string;
-    message?: string;
-    [key: string]: any;
+  response?: string;
+  reply_markdown?: string;
+  message?: string;
+  [key: string]: any;
 }

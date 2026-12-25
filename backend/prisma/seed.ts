@@ -54,8 +54,8 @@ async function seedSalesForForecasting() {
      DATE CONFIG
   ========================================================= */
   const START = addDays(new Date(), -40); // 40 days back
-  const PRICE_POINTS = 15;               // >=10 required for Prophet
-  const SALES_DAYS = 20;                 // unique sales days
+  const PRICE_POINTS = 15; // >=10 required for Prophet
+  const SALES_DAYS = 20; // unique sales days
 
   for (const med of medicines) {
     console.log(`💊 Processing ${med.brandName}`);
@@ -125,8 +125,7 @@ async function seedSalesForForecasting() {
           createdById: owner.id,
           subtotal: total,
           totalValue: total,
-          paymentMethod:
-            PAYMENT_METHODS[rand(0, PAYMENT_METHODS.length - 1)],
+          paymentMethod: PAYMENT_METHODS[rand(0, PAYMENT_METHODS.length - 1)],
           paymentStatus: PaymentStatus.PAID,
           createdAt: saleDate,
           items: {

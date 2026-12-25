@@ -20,10 +20,10 @@ const App = () => {
 
     // Monkey-patch setItem
     const originalSetItem = window.localStorage.setItem;
-    window.localStorage.setItem = function(key, value) {
+    window.localStorage.setItem = function (key, value) {
       if (key === "synapstore:auth") {
         isAppInitiated = true;
-        lastKnownValue = value; 
+        lastKnownValue = value;
       }
       originalSetItem.apply(this, [key, value]);
       if (key === "synapstore:auth") isAppInitiated = false;
@@ -31,7 +31,7 @@ const App = () => {
 
     // Monkey-patch removeItem
     const originalRemoveItem = window.localStorage.removeItem;
-    window.localStorage.removeItem = function(key) {
+    window.localStorage.removeItem = function (key) {
       if (key === "synapstore:auth") {
         isAppInitiated = true;
         lastKnownValue = null;
@@ -43,22 +43,27 @@ const App = () => {
     // Polling interval to detect DevTools/External changes
     const intervalId = setInterval(() => {
       const currentValue = localStorage.getItem("synapstore:auth");
-      
+
       if (currentValue !== lastKnownValue) {
         if (!isAppInitiated) {
-          console.warn("Strict Tamper Detection: Storage changed without app initiation!");
-          toast.error("Security Alert: Storage tampering detected. Logging out.");
-          
+          console.warn(
+            "Strict Tamper Detection: Storage changed without app initiation!",
+          );
+          toast.error(
+            "Security Alert: Storage tampering detected. Logging out.",
+          );
+
           // Force Clean
           originalRemoveItem.apply(window.localStorage, ["synapstore:auth"]);
-          document.cookie = "synapstore:auth=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-          
+          document.cookie =
+            "synapstore:auth=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+
           window.location.href = "/";
         } else {
           lastKnownValue = currentValue;
         }
       }
-    }, 1000); 
+    }, 1000);
 
     return () => {
       clearInterval(intervalId);
@@ -68,17 +73,12 @@ const App = () => {
     };
   }, []);
 
-
-
-
-
-
-
-
   useEffect(() => {
     // Determine Service URL (Env Var > Default)
     // Defaulting to Production URL as Localhost is typically not running the microservice
-    const SERVICE_URL = import.meta.env.VITE_NOTIFICATION_SERVICE_URL || "https://notification-service-synapstore.vercel.app";
+    const SERVICE_URL =
+      import.meta.env.VITE_NOTIFICATION_SERVICE_URL ||
+      "https://notification-service-synapstore.vercel.app";
 
     // Identifier: User ID if logged in, else Hostname
     // Using /u/:userId as a stable, domain-based notification channel to match backend
@@ -86,9 +86,10 @@ const App = () => {
     const rawUrl = import.meta.env.VITE_FRONTEND_URL || window.location.origin;
     const FRONTEND_URL = rawUrl.replace(/\/$/, "");
 
-    const targetId = (isAuthenticated && user?.id)
-      ? `${FRONTEND_URL}/u/${user.id}`
-      : window.location.hostname;
+    const targetId =
+      isAuthenticated && user?.id
+        ? `${FRONTEND_URL}/u/${user.id}`
+        : window.location.hostname;
 
     // Default true if not explicitly set to false
     const shouldEnable = import.meta.env.VITE_ENABLE_NOTIFICATIONS !== "false";
@@ -104,13 +105,13 @@ const App = () => {
           message: data.message || "",
           image: data.image,
           link: data.link || (data.buttons && data.buttons[0]?.link),
-          timestamp: Date.now()
+          timestamp: Date.now(),
         };
-        setNotifications(prev => [newNotif, ...prev]);
+        setNotifications((prev) => [newNotif, ...prev]);
 
         // Auto dismiss after 5s
         setTimeout(() => {
-          setNotifications(prev => prev.filter(n => n.id !== newNotif.id));
+          setNotifications((prev) => prev.filter((n) => n.id !== newNotif.id));
         }, 5000);
       });
 
@@ -119,20 +120,23 @@ const App = () => {
 
       return () => {
         client.disconnect();
-      }
+      };
     }
   }, [isAuthenticated, user?.id]);
 
   const dismissNotification = (id: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
 
   // If user is already logged in, send them to their specific dashboard
   const getRedirect = () => {
     if (isAuthenticated && user) {
-      if (user.globalRole === "SUPERADMIN") return <Navigate to="/admin/dashboard" replace />;
-      if (user.globalRole === "SUPPLIER") return <Navigate to="/supplier/dashboard" replace />;
-      if (user.globalRole === "READ_ONLY") return <Navigate to="/store/dashboard" replace />;
+      if (user.globalRole === "SUPERADMIN")
+        return <Navigate to="/admin/dashboard" replace />;
+      if (user.globalRole === "SUPPLIER")
+        return <Navigate to="/supplier/dashboard" replace />;
+      if (user.globalRole === "READ_ONLY")
+        return <Navigate to="/store/dashboard" replace />;
       return <Navigate to="/store/dashboard" replace />;
     }
     return <LandingPage />;
@@ -141,7 +145,10 @@ const App = () => {
   return (
     <>
       {getRedirect()}
-      <NotificationToastContainer notifications={notifications} onDismiss={dismissNotification} />
+      <NotificationToastContainer
+        notifications={notifications}
+        onDismiss={dismissNotification}
+      />
     </>
   );
 };
