@@ -1,5 +1,7 @@
 # MedLedger
 
+This is a college project: pharmacy inventory and supplier management.
+
 **Pharmacy inventory and supplier management, so nothing expires on the shelf and nothing runs out.**
 
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)
