@@ -4,9 +4,7 @@ MedLedger tracks pharmacy stock by batch, records each stock movement, and conne
 
 Checkout is allowed for `STORE_OWNER`, `MANAGER`, and `STAFF`. `READ_ONLY` receives HTTP 403.
 
-The client is live at [https://medledger-client.vercel.app](https://medledger-client.vercel.app). Sign-in currently shows a configuration screen because no public Express API URL exists yet.
-
-The GitHub homepage `https://www.synapstore.me` is a parked domain lander. It is not a MedLedger deployment. `https://medledger.vercel.app` is an unrelated health-records site.
+The web client is live at [https://medledger-client.vercel.app](https://medledger-client.vercel.app). Sign-in needs a public Express API URL; until one is configured, the client shows a setup screen.
 
 ## Run locally
 
@@ -84,7 +82,7 @@ Set these in the Vercel project. Do not commit secret values.
 | `VITE_FORECAST_URL` | No | Forecast service origin. Leave empty to disable forecasting. |
 | `VITE_SUPPLIER_UPLOAD_URL` | No | Supplier upload service origin. Leave empty to disable file upload. |
 
-If `VITE_API_URL` is missing from a production build, the client shows a configuration screen instead of a blank page. The current deployment at `https://medledger-client.vercel.app` is in that state. Set `VITE_API_URL` only after a public API origin exists, then rebuild the client.
+If `VITE_API_URL` is missing from a production build, the client shows a configuration screen instead of a blank page. Set `VITE_API_URL` only after a public API origin exists, then rebuild the client.
 
 `VITE_BASE_URL` is accepted as a fallback for `VITE_API_URL`.
 
